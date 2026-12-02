@@ -1,8 +1,10 @@
+import { apiErrorSchema } from "@apm/shared";
 import { env } from "../env";
 
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
+    public readonly code: string,
     message: string,
   ) {
     super(message);
@@ -10,18 +12,146 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  headers.set("Content-Type", "application/json");
+type Schema<T> = {
+  parse(data: unknown): T;
+};
 
-  const response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-  });
+export type RequestQueryValue = string | number | boolean | undefined;
+export type RequestQuery = Record<string, RequestQueryValue>;
 
-  if (!response.ok) {
-    throw new ApiError(response.status, await response.text());
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export type RequestOptions<T> = {
+  schema: Schema<T>;
+  method?: HttpMethod;
+  query?: RequestQuery;
+  body?: unknown;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  retries?: number;
+};
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+const DEFAULT_GET_RETRIES = 2;
+
+function buildUrl(path: string, query?: RequestQuery): string {
+  const params = new URLSearchParams();
+  if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined) continue;
+      params.set(key, String(value));
+    }
+  }
+  const queryString = params.toString();
+  return `${env.VITE_API_BASE_URL}${path}${queryString ? `?${queryString}` : ""}`;
+}
+
+function combineSignals(signals: AbortSignal[]): AbortSignal {
+  const controller = new AbortController();
+  for (const signal of signals) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      return controller.signal;
+    }
+    signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
+  }
+  return controller.signal;
+}
+
+function isAbortError(error: unknown): boolean {
+  return (
+    error instanceof DOMException && (error.name === "AbortError" || error.name === "TimeoutError")
+  );
+}
+
+function isRetryable(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return error.status >= 500;
+  }
+  if (isAbortError(error)) {
+    return false;
+  }
+  return true;
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = await response.text().catch(() => "");
   }
 
-  return (await response.json()) as T;
+  const parsed = apiErrorSchema.safeParse(payload);
+  if (parsed.success) {
+    return new ApiError(response.status, parsed.data.error.code, parsed.data.error.message);
+  }
+
+  const message =
+    typeof payload === "string" && payload.length > 0
+      ? payload
+      : response.statusText || "Request failed";
+  return new ApiError(response.status, "http_error", message);
+}
+
+async function attempt<T>(path: string, options: RequestOptions<T>, method: HttpMethod): Promise<T> {
+  const signals = [AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)];
+  if (options.signal) {
+    signals.push(options.signal);
+  }
+
+  const headers = new Headers({ Accept: "application/json" });
+  let body: BodyInit | undefined;
+  if (options.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(options.body);
+  }
+
+  const init: RequestInit = {
+    method,
+    headers,
+    signal: combineSignals(signals),
+  };
+  if (body !== undefined) {
+    init.body = body;
+  }
+
+  const response = await fetch(buildUrl(path, options.query), init);
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const data = await response.json();
+  try {
+    return options.schema.parse(data);
+  } catch (error) {
+    throw new ApiError(
+      response.status,
+      "invalid_response",
+      error instanceof Error ? error.message : "Invalid response",
+    );
+  }
+}
+
+export async function request<T>(path: string, options: RequestOptions<T>): Promise<T> {
+  const method = options.method ?? "GET";
+  const maxRetries = method === "GET" ? (options.retries ?? DEFAULT_GET_RETRIES) : 0;
+  let attemptCount = 0;
+
+  while (true) {
+    try {
+      return await attempt(path, options, method);
+    } catch (error) {
+      if (attemptCount >= maxRetries || !isRetryable(error)) {
+        throw error;
+      }
+      attemptCount += 1;
+      await delay(150 * 2 ** (attemptCount - 1));
+    }
+  }
 }

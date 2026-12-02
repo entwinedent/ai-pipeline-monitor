@@ -5,4 +5,16 @@ const envSchema = z.object({
   VITE_API_BASE_URL: z.string().min(1).default("/api"),
 });
 
-export const env = envSchema.parse(import.meta.env);
+const parsed = envSchema.parse(import.meta.env);
+
+if (
+  !parsed.VITE_API_BASE_URL.startsWith("/") &&
+  !parsed.VITE_API_BASE_URL.startsWith("http://") &&
+  !parsed.VITE_API_BASE_URL.startsWith("https://")
+) {
+  throw new Error(
+    `Invalid VITE_API_BASE_URL: ${parsed.VITE_API_BASE_URL}. Use a path starting with / or an http(s) URL.`,
+  );
+}
+
+export const env = parsed;

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Card } from "../../../components/ui";
 import { ErrorState, LoadingState } from "../../../components/feedback";
-import { apiFetch } from "../../../lib/api";
-import type { HealthResponse } from "../../../types/health";
+import { request } from "../../../lib/api";
+import { healthResponseSchema } from "../../../types/health";
 
 function formatUptime(uptimeMs: number): string {
   const seconds = Math.floor(uptimeMs / 1000);
@@ -16,7 +16,7 @@ function formatUptime(uptimeMs: number): string {
 export function OverviewPage() {
   const health = useQuery({
     queryKey: ["health"],
-    queryFn: () => apiFetch<HealthResponse>("/health"),
+    queryFn: () => request("/health", { schema: healthResponseSchema }),
     retry: 1,
   });
 
