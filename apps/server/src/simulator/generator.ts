@@ -1,0 +1,120 @@
+import { STAGE_NAMES, type Stage, type StageName, type Trace } from "@apm/shared";
+import type { Clock } from "./clock";
+import { getModelProfile, pickModelProfile, type ModelProfile } from "./models";
+import { clamp01, createRng, sampleLognormal, type Rng } from "./random";
+import { STAGE_GENERATORS } from "./stages";
+import { resolveConditions, type ResolvedConditions, type SimulatorConditions } from "./types";
+
+export type TraceGeneratorOptions = {
+  clock: Clock;
+  seed?: number;
+  modelId?: string;
+  conditions?: SimulatorConditions;
+};
+
+function clampInt(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+export class TraceGenerator {
+  private readonly rng: Rng;
+  private readonly clock: Clock;
+  private readonly conditions: ResolvedConditions;
+  private readonly fixedModel: ModelProfile | undefined;
+  private traceCounter = 0;
+
+  constructor(options: TraceGeneratorOptions) {
+    this.rng = createRng(options.seed ?? 1);
+    this.clock = options.clock;
+    this.conditions = resolveConditions(options.conditions);
+    this.fixedModel = options.modelId ? getModelProfile(options.modelId) : undefined;
+  }
+
+  nextTrace(): Trace {
+    const model = this.fixedModel ?? pickModelProfile(this.rng);
+    const inputTokens = clampInt(sampleLognormal(this.rng, Math.log(1200), 0.5), 50, 8000);
+    const outputTokens = clampInt(
+      sampleLognormal(this.rng, Math.log(350), 0.45),
+      20,
+      model.maxOutputTokens,
+    );
+    const costUsd = Number(
+      (inputTokens * model.inputUsdPerToken + outputTokens * model.outputUsdPerToken).toFixed(6),
+    );
+
+    const stages: Stage[] = [];
+    let offsetMs = 0;
+    let failedStage: StageName | undefined;
+    let status: Trace["status"] = "ok";
+    let retrieveScore = 0.35;
+    let rerankScore = 0.35;
+    let guardrailFlagged = false;
+
+    for (const stageName of STAGE_NAMES) {
+      const output = STAGE_GENERATORS[stageName]({
+        rng: this.rng,
+        conditions: this.conditions,
+        model,
+        outputTokens,
+      });
+      const durationMs = Math.max(1, Math.round(output.durationMs));
+      const stage: Stage = {
+        name: stageName,
+        startOffsetMs: Math.round(offsetMs),
+        durationMs,
+        status: output.status,
+        ...(output.error ? { error: output.error } : {}),
+      };
+      stages.push(stage);
+      offsetMs += durationMs;
+
+      if (output.score !== undefined) {
+        if (stageName === "retrieve") retrieveScore = output.score;
+        if (stageName === "rerank") rerankScore = output.score;
+      }
+      if (stageName === "guardrail") {
+        guardrailFlagged = output.flagged ?? false;
+      }
+
+      if (output.status !== "ok") {
+        failedStage = stageName;
+        status = output.status === "timeout" ? "timeout" : "error";
+        break;
+      }
+    }
+
+    const groundedness = clamp01(
+      0.42 + retrieveScore * 0.42 + model.qualityBias - this.conditions.qualityPenalty + this.rng() * 0.06,
+    );
+    const relevance = clamp01(
+      0.48 + rerankScore * 0.38 + model.qualityBias * 0.5 - this.conditions.qualityPenalty + this.rng() * 0.06,
+    );
+
+    const id = `trace_${this.traceCounter.toString().padStart(4, "0")}_${Math.floor(
+      this.rng() * 0xffffffff,
+    ).toString(36)}`;
+    this.traceCounter += 1;
+
+    return {
+      id,
+      createdAt: new Date(this.clock.now()).toISOString(),
+      model: model.id,
+      inputTokens,
+      outputTokens,
+      costUsd,
+      totalLatencyMs: Math.round(offsetMs),
+      status,
+      ...(failedStage ? { failedStage } : {}),
+      stages,
+      scores: {
+        groundedness,
+        relevance,
+      },
+      guardrailFlagged,
+    };
+  }
+}
+
+export function createTraceGenerator(options: TraceGeneratorOptions): TraceGenerator {
+  return new TraceGenerator(options);
+}
