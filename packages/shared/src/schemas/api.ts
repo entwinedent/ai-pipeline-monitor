@@ -30,6 +30,14 @@ export const metricsSummarySchema = z.object({
   avgRelevance: z.number().min(0).max(1),
 });
 
+export const apiErrorSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+  }),
+});
+
 export type TraceListQuery = z.infer<typeof traceListQuerySchema>;
 export type TraceListResponse = z.infer<typeof traceListResponseSchema>;
 export type MetricsSummary = z.infer<typeof metricsSummarySchema>;
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;

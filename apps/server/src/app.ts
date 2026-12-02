@@ -1,16 +1,28 @@
+import { apiErrorSchema } from "@apm/shared";
 import { Hono } from "hono";
 import { requestLog } from "./middleware/request-log";
 import { healthRoutes } from "./routes/health";
+import { metricsRoutes } from "./routes/metrics";
+import { traceRoutes } from "./routes/traces";
+import { apiError } from "./utils/errors";
+import { validateResponse } from "./utils/validate";
 
 export const app = new Hono();
 
 app.use(requestLog);
 app.route("/", healthRoutes);
 app.route("/api", healthRoutes);
+app.route("/api/traces", traceRoutes);
+app.route("/api/metrics", metricsRoutes);
 
-app.notFound((c) => c.json({ error: "Not found" }, 404));
+app.notFound((c) =>
+  c.json(validateResponse(apiErrorSchema, apiError("not_found", "Route not found")), 404),
+);
 
 app.onError((err, c) => {
   console.error(err);
-  return c.json({ error: "Internal server error" }, 500);
+  return c.json(
+    validateResponse(apiErrorSchema, apiError("internal_error", "Internal server error")),
+    500,
+  );
 });
