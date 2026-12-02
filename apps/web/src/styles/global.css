@@ -308,6 +308,10 @@ body {
   flex-wrap: wrap;
 }
 
+.overview-meta {
+  margin-bottom: var(--space-4);
+}
+
 .filter-bar {
   margin-bottom: var(--space-5);
   padding: var(--space-4);
