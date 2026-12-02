@@ -28,7 +28,9 @@ streamRoutes.get("/stream", (c) => {
   c.header("Cache-Control", "no-cache");
 
   return streamSSE(c, async (stream) => {
-    const lastEventId = parseLastEventId(c.req.header("Last-Event-ID"));
+    const lastEventId = parseLastEventId(
+      c.req.header("Last-Event-ID") ?? c.req.query("lastEventId"),
+    );
     const throughId = streamHub.latestId();
     const queue: SequencedStreamEvent[] = [];
     let pumping = false;
