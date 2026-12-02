@@ -52,12 +52,18 @@ export function getModelProfile(id: string): ModelProfile {
   return profile;
 }
 
-export function pickModelProfile(rng: Rng): ModelProfile {
-  const totalWeight = MODEL_PROFILES.reduce((sum, model) => sum + model.weight, 0);
+export function pickModelProfile(
+  rng: Rng,
+  modelWeightMultipliers?: Partial<Record<string, number>>,
+): ModelProfile {
+  const totalWeight = MODEL_PROFILES.reduce(
+    (sum, model) => sum + model.weight * (modelWeightMultipliers?.[model.id] ?? 1),
+    0,
+  );
   let roll = rng() * totalWeight;
 
   for (const model of MODEL_PROFILES) {
-    roll -= model.weight;
+    roll -= model.weight * (modelWeightMultipliers?.[model.id] ?? 1);
     if (roll <= 0) {
       return model;
     }

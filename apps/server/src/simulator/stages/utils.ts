@@ -12,11 +12,15 @@ type BaseStageOptions = {
 };
 
 export function baseStage(ctx: StageContext, options: BaseStageOptions): StageOutput {
-  const latencyScale = ctx.model.stageLatencyScale * ctx.conditions.latencyMultiplier;
+  const stageLatency = ctx.conditions.stageLatencyMultipliers[options.stageName] ?? 1;
+  const stageError = ctx.conditions.stageErrorRateBoosts[options.stageName] ?? 0;
+  const latencyScale =
+    ctx.model.stageLatencyScale * ctx.conditions.latencyMultiplier * stageLatency;
   const durationMs =
     sampleLognormal(ctx.rng, Math.log(options.baseMs), options.sigma) * latencyScale;
-  const timeoutProb = options.timeoutProb + ctx.conditions.errorRateBoost * 0.5;
-  const errorProb = options.errorProb + ctx.conditions.errorRateBoost;
+  const errorBoost = ctx.conditions.errorRateBoost + stageError;
+  const timeoutProb = options.timeoutProb + errorBoost * 0.5;
+  const errorProb = options.errorProb + errorBoost;
   const roll = ctx.rng();
 
   if (roll < timeoutProb) {

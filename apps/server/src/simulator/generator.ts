@@ -3,13 +3,13 @@ import type { Clock } from "./clock";
 import { getModelProfile, pickModelProfile, type ModelProfile } from "./models";
 import { clamp01, createRng, sampleLognormal, type Rng } from "./random";
 import { STAGE_GENERATORS } from "./stages";
-import { resolveConditions, type ResolvedConditions, type SimulatorConditions } from "./types";
+import { resolveConditions, type ConditionsSource, type SimulatorConditions } from "./types";
 
 export type TraceGeneratorOptions = {
   clock: Clock;
   seed?: number;
   modelId?: string;
-  conditions?: SimulatorConditions;
+  conditions?: ConditionsSource;
 };
 
 function clampInt(value: number, min: number, max: number): number {
@@ -19,22 +19,28 @@ function clampInt(value: number, min: number, max: number): number {
 export class TraceGenerator {
   private readonly rng: Rng;
   private readonly clock: Clock;
-  private readonly conditions: ResolvedConditions;
+  private readonly conditionsSource: () => SimulatorConditions | undefined;
   private readonly fixedModel: ModelProfile | undefined;
   private traceCounter = 0;
 
   constructor(options: TraceGeneratorOptions) {
     this.rng = createRng(options.seed ?? 1);
     this.clock = options.clock;
-    this.conditions = resolveConditions(options.conditions);
+    const conditionsOption = options.conditions;
+    if (typeof conditionsOption === "function") {
+      this.conditionsSource = conditionsOption;
+    } else {
+      this.conditionsSource = () => conditionsOption;
+    }
     this.fixedModel = options.modelId ? getModelProfile(options.modelId) : undefined;
   }
 
   nextTrace(): Trace {
-    const model = this.fixedModel ?? pickModelProfile(this.rng);
+    const conditions = resolveConditions(this.conditionsSource());
+    const model = this.fixedModel ?? pickModelProfile(this.rng, conditions.modelWeightMultipliers);
     const inputTokens = clampInt(sampleLognormal(this.rng, Math.log(1200), 0.5), 50, 8000);
     const outputTokens = clampInt(
-      sampleLognormal(this.rng, Math.log(350), 0.45),
+      sampleLognormal(this.rng, Math.log(350), 0.45) * conditions.outputTokenMultiplier,
       20,
       model.maxOutputTokens,
     );
@@ -53,7 +59,7 @@ export class TraceGenerator {
     for (const stageName of STAGE_NAMES) {
       const output = STAGE_GENERATORS[stageName]({
         rng: this.rng,
-        conditions: this.conditions,
+        conditions,
         model,
         outputTokens,
       });
@@ -84,11 +90,13 @@ export class TraceGenerator {
     }
 
     const groundedness = clamp01(
-      0.42 + retrieveScore * 0.42 + model.qualityBias - this.conditions.qualityPenalty + this.rng() * 0.06,
+      0.42 + retrieveScore * 0.42 + model.qualityBias - conditions.qualityPenalty + this.rng() * 0.06,
     );
     const relevance = clamp01(
-      0.48 + rerankScore * 0.38 + model.qualityBias * 0.5 - this.conditions.qualityPenalty + this.rng() * 0.06,
+      0.48 + rerankScore * 0.38 + model.qualityBias * 0.5 - conditions.qualityPenalty + this.rng() * 0.06,
     );
+    const feedback =
+      this.rng() < Math.min(1, 0.12 + conditions.thumbsDownBoost) ? "down" : "up";
 
     const id = `trace_${this.traceCounter.toString().padStart(4, "0")}_${Math.floor(
       this.rng() * 0xffffffff,
@@ -111,6 +119,7 @@ export class TraceGenerator {
         relevance,
       },
       guardrailFlagged,
+      feedback,
     };
   }
 }

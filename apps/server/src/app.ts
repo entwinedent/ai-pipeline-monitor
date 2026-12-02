@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { requestLog } from "./middleware/request-log";
 import { healthRoutes } from "./routes/health";
 import { metricsRoutes } from "./routes/metrics";
+import { scenarioRoutes } from "./routes/scenarios";
 import { traceRoutes } from "./routes/traces";
 import { apiError } from "./utils/errors";
 import { validateResponse } from "./utils/validate";
@@ -14,6 +15,7 @@ app.route("/", healthRoutes);
 app.route("/api", healthRoutes);
 app.route("/api/traces", traceRoutes);
 app.route("/api/metrics", metricsRoutes);
+app.route("/api/scenarios", scenarioRoutes);
 
 app.notFound((c) =>
   c.json(validateResponse(apiErrorSchema, apiError("not_found", "Route not found")), 404),

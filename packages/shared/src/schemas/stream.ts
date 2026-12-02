@@ -51,9 +51,30 @@ export const timeseriesResponseSchema = z.object({
   buckets: z.array(timeseriesBucketSchema),
 });
 
+export const scenarioStateSchema = z.object({
+  name: scenarioNameSchema,
+  state: z.enum(["started", "stopped"]),
+  at: z.string().datetime(),
+});
+
+export const activeScenarioSchema = z.object({
+  name: scenarioNameSchema,
+  startedAt: z.string().datetime(),
+  durationMs: z.number().positive(),
+  elapsedMs: z.number().nonnegative(),
+  remainingMs: z.number().nonnegative(),
+});
+
+export const activeScenariosResponseSchema = z.object({
+  scenarios: z.array(activeScenarioSchema),
+});
+
 export type ScenarioName = z.infer<typeof scenarioNameSchema>;
 export type Anomaly = z.infer<typeof anomalySchema>;
 export type StreamEvent = z.infer<typeof streamEventSchema>;
 export type TimeseriesQuery = z.infer<typeof timeseriesQuerySchema>;
 export type TimeseriesBucket = z.infer<typeof timeseriesBucketSchema>;
 export type TimeseriesResponse = z.infer<typeof timeseriesResponseSchema>;
+export type ScenarioState = z.infer<typeof scenarioStateSchema>;
+export type ActiveScenario = z.infer<typeof activeScenarioSchema>;
+export type ActiveScenariosResponse = z.infer<typeof activeScenariosResponseSchema>;

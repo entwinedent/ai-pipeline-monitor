@@ -11,7 +11,7 @@ export function generateGuardrailStage(ctx: StageContext): StageOutput {
   });
 
   if (result.status === "ok") {
-    result.flagged = ctx.rng() < 0.08;
+    result.flagged = ctx.rng() < Math.min(1, 0.08 + ctx.conditions.guardrailFlagBoost);
   }
 
   return result;
