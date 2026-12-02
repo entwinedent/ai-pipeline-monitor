@@ -25,5 +25,9 @@ export function useTraceStream(url = "/api/stream"): UseTraceStreamResult {
 
   const state = useSyncExternalStore(client.subscribe, client.getState, client.getState);
 
-  return { state, pause: client.pause, resume: client.resume };
+  return {
+    state,
+    pause: () => client.pause(),
+    resume: () => client.resume(),
+  };
 }

@@ -423,6 +423,41 @@ body {
   font-size: 0.85em;
 }
 
+.live-feed-controls {
+  align-items: center;
+}
+
+.live-status {
+  display: inline-flex;
+}
+
+.live-feed-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.live-feed-table tbody tr.live-row--new td {
+  animation: live-row-flash var(--motion-slow) var(--ease-standard);
+}
+
+@keyframes live-row-flash {
+  from {
+    background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-feed-table tbody tr.live-row--new td {
+    animation: none;
+  }
+}
+
 @media (max-width: 48rem) {
   .app-shell {
     flex-direction: column;
