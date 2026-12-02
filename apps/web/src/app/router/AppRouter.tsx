@@ -1,7 +1,9 @@
 import { Route, Routes } from "react-router-dom";
 import { ComingSoonPage } from "../../components/feedback";
+import { AnomaliesPage } from "../../features/anomalies";
 import { LiveFeedPage } from "../../features/live-feed";
 import { OverviewPage } from "../../features/overview";
+import { SettingsPage } from "../../features/settings";
 import { TracesPage } from "../../features/traces";
 import { AppLayout } from "../layout";
 
@@ -24,14 +26,8 @@ export function AppRouter() {
           path="quality"
           element={<ComingSoonPage title="Quality" description="Groundedness, relevance, and guardrail signals." />}
         />
-        <Route
-          path="anomalies"
-          element={<ComingSoonPage title="Anomalies" description="Spike and drift detection with alerts." />}
-        />
-        <Route
-          path="settings"
-          element={<ComingSoonPage title="Settings" description="Thresholds, theme, and data source configuration." />}
-        />
+        <Route path="anomalies" element={<AnomaliesPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<ComingSoonPage title="Not Found" description="That route does not exist yet." />} />
       </Route>
     </Routes>
