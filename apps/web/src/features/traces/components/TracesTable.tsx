@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import type { Trace } from "@apm/shared";
+import type { Trace, TraceSortBy, TraceSortDir } from "@apm/shared";
 import { Badge, Skeleton } from "../../../components/ui";
 import {
   formatCost,
@@ -15,28 +15,48 @@ const STATUS_TONES: Record<Trace["status"], "success" | "danger" | "warning"> = 
   timeout: "warning",
 };
 
-const COLUMNS = [
-  "Time",
-  "Model",
-  "Status",
-  "Latency",
-  "Tokens (in/out)",
-  "Cost",
-  "Groundedness",
-  "Relevance",
-] as const;
+const COLUMNS: { key: TraceSortBy; label: string }[] = [
+  { key: "time", label: "Time" },
+  { key: "model", label: "Model" },
+  { key: "status", label: "Status" },
+  { key: "latency", label: "Latency" },
+  { key: "tokens", label: "Tokens (in/out)" },
+  { key: "cost", label: "Cost" },
+  { key: "groundedness", label: "Groundedness" },
+  { key: "relevance", label: "Relevance" },
+];
 
-export function TracesTable({ traces }: { traces: Trace[] }) {
+type TracesTableProps = {
+  traces: Trace[];
+  sortBy: TraceSortBy;
+  sortDir: TraceSortDir;
+  onSort: (sortBy: TraceSortBy) => void;
+};
+
+export function TracesTable({ traces, sortBy, sortDir, onSort }: TracesTableProps) {
   return (
     <div className="table-wrap">
       <table className="traces-table">
         <thead>
           <tr>
-            {COLUMNS.map((column) => (
-              <th key={column} scope="col">
-                {column}
-              </th>
-            ))}
+            {COLUMNS.map((column) => {
+              const active = column.key === sortBy;
+              const ariaSort = active ? (sortDir === "asc" ? "ascending" : "descending") : "none";
+              return (
+                <th key={column.key} scope="col" aria-sort={ariaSort}>
+                  <button
+                    type="button"
+                    className="sort-button"
+                    onClick={() => onSort(column.key)}
+                  >
+                    {column.label}
+                    <span aria-hidden="true" className="sort-indicator">
+                      {active ? (sortDir === "asc" ? "↑" : "↓") : "↕"}
+                    </span>
+                  </button>
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
@@ -73,8 +93,8 @@ export function TracesTableSkeleton({ rows = 8 }: { rows?: number }) {
         <thead>
           <tr>
             {COLUMNS.map((column) => (
-              <th key={column} scope="col">
-                {column}
+              <th key={column.key} scope="col">
+                {column.label}
               </th>
             ))}
           </tr>

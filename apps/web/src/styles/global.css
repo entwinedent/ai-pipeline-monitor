@@ -390,6 +390,35 @@ body {
   text-decoration: underline;
 }
 
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sort-button:hover {
+  color: var(--color-accent);
+}
+
+.sort-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.sort-indicator {
+  color: var(--color-text-muted);
+  font-size: 0.85em;
+}
+
 @media (max-width: 48rem) {
   .app-shell {
     flex-direction: column;

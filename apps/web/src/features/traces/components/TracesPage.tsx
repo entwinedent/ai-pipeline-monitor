@@ -1,6 +1,11 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { TraceListQuery } from "@apm/shared";
+import {
+  traceSortBySchema,
+  traceSortDirSchema,
+  type TraceListQuery,
+  type TraceSortBy,
+} from "@apm/shared";
 import { Button } from "../../../components/ui";
 import { EmptyState, ErrorState } from "../../../components/feedback";
 import { useTraces } from "../hooks/useTraces";
@@ -29,9 +34,36 @@ export function TracesPage() {
     };
   }, [searchParams]);
 
-  const query = useTraces(filters);
+  const sortByParam = searchParams.get("sortBy");
+  const sortDirParam = searchParams.get("sortDir");
+  const sortByParsed = traceSortBySchema.safeParse(sortByParam ?? "time");
+  const sortDirParsed = traceSortDirSchema.safeParse(sortDirParam ?? "desc");
+  const sortBy = sortByParsed.success ? sortByParsed.data : "time";
+  const sortDir = sortDirParsed.success ? sortDirParsed.data : "desc";
+
+  const query = useTraces({ ...filters, sortBy, sortDir });
   const traces = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
+
+  const handleSort = (key: TraceSortBy) => {
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (key === sortBy) {
+          next.set("sortDir", sortDir === "asc" ? "desc" : "asc");
+        } else {
+          next.set("sortBy", key);
+          next.set("sortDir", key === "time" ? "desc" : "asc");
+        }
+        if (next.get("sortBy") === "time" && next.get("sortDir") === "desc") {
+          next.delete("sortBy");
+          next.delete("sortDir");
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   return (
     <section className="page">
@@ -67,7 +99,12 @@ export function TracesPage() {
               Showing {traces.length} of {total} traces
             </span>
           </div>
-          <TracesTable traces={traces} />
+          <TracesTable
+            traces={traces}
+            sortBy={sortBy}
+            sortDir={sortDir}
+            onSort={handleSort}
+          />
           {query.hasNextPage ? (
             <div>
               <Button
