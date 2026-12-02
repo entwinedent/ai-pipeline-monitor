@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { ComingSoonPage } from "../../components/feedback";
 import { OverviewPage } from "../../features/overview";
+import { TracesPage } from "../../features/traces";
 import { AppLayout } from "../layout";
 
 export function AppRouter() {
@@ -12,10 +13,7 @@ export function AppRouter() {
           path="live"
           element={<ComingSoonPage title="Live Feed" description="Real-time trace stream with pause/resume controls." />}
         />
-        <Route
-          path="traces"
-          element={<ComingSoonPage title="Traces" description="Searchable, filterable trace history." />}
-        />
+        <Route path="traces" element={<TracesPage />} />
         <Route
           path="traces/:traceId"
           element={<ComingSoonPage title="Trace Detail" description="Stage waterfall, scores, and guardrail flags for one trace." />}
