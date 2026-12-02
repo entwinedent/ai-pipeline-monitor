@@ -1,9 +1,15 @@
-import { apiErrorSchema, metricsSummarySchema } from "@apm/shared";
+import {
+  apiErrorSchema,
+  metricsSummarySchema,
+  timeseriesQuerySchema,
+  timeseriesResponseSchema,
+} from "@apm/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { traceStore } from "../store";
 import { apiError } from "../utils/errors";
 import { computeMetricsSummary } from "../utils/metrics";
+import { computeTimeseries } from "../utils/timeseries";
 import { validateResponse } from "../utils/validate";
 
 const metricsQuerySchema = z.object({
@@ -28,4 +34,23 @@ metricsRoutes.get("/summary", (c) => {
   );
 
   return c.json(validateResponse(metricsSummarySchema, summary));
+});
+
+metricsRoutes.get("/timeseries", (c) => {
+  const parsed = timeseriesQuerySchema.safeParse(c.req.query());
+  if (!parsed.success) {
+    return c.json(
+      validateResponse(apiErrorSchema, apiError("invalid_query", parsed.error.message)),
+      400,
+    );
+  }
+
+  const series = computeTimeseries(
+    traceStore.all(),
+    parsed.data.windowMinutes,
+    parsed.data.bucketSeconds,
+    Date.now(),
+  );
+
+  return c.json(validateResponse(timeseriesResponseSchema, series));
 });

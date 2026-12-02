@@ -1,11 +1,22 @@
-import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Card, Skeleton } from "../../../components/ui";
 import { ErrorState, LoadingState } from "../../../components/feedback";
-import { useNow } from "../../../hooks";
+import { useNow, useTraceStream } from "../../../hooks";
 import { request } from "../../../lib/api";
 import { formatCost, formatNumber, formatPercent } from "../../../lib/format";
 import { healthResponseSchema } from "../../../types/health";
+import { useActiveScenarios } from "../hooks/useActiveScenarios";
+import { useAnomalies } from "../hooks/useAnomalies";
 import { useMetricsSummary } from "../hooks/useMetricsSummary";
+import { useTimeseries } from "../hooks/useTimeseries";
+import { computeLiveBucket, mergeLiveBucket } from "../utils/series";
+
+const OverviewCharts = lazy(() => import("./OverviewCharts"));
+
+const TIMESERIES_WINDOW_MINUTES = 15;
+const TIMESERIES_BUCKET_SECONDS = 5;
+const NUDGE_INTERVAL_MS = 2_000;
 
 function formatUptime(uptimeMs: number): string {
   const seconds = Math.floor(uptimeMs / 1000);
@@ -26,7 +37,33 @@ export function OverviewPage() {
     structuralSharing: true,
   });
   const metrics = useMetricsSummary(24 * 60, 10_000);
+  const timeseries = useTimeseries(TIMESERIES_WINDOW_MINUTES, TIMESERIES_BUCKET_SECONDS, 10_000);
+  const scenarios = useActiveScenarios(5_000);
+  const anomalies = useAnomalies(5_000);
+  const stream = useTraceStream();
+  const queryClient = useQueryClient();
   const now = useNow(1000);
+  const lastNudgeRef = useRef(0);
+
+  useEffect(() => {
+    const timestamp = Date.now();
+    if (timestamp - lastNudgeRef.current < NUDGE_INTERVAL_MS) {
+      return;
+    }
+    lastNudgeRef.current = timestamp;
+    void queryClient.invalidateQueries({ queryKey: ["metrics"] });
+    void queryClient.invalidateQueries({ queryKey: ["scenarios"] });
+    void queryClient.invalidateQueries({ queryKey: ["anomalies"] });
+  }, [stream.state.traces, stream.state.events, queryClient]);
+
+  const liveBucket = useMemo(
+    () => computeLiveBucket(stream.state.traces, TIMESERIES_BUCKET_SECONDS, now),
+    [stream.state.traces, now],
+  );
+  const series = useMemo(
+    () => mergeLiveBucket(timeseries.data?.buckets ?? [], liveBucket),
+    [timeseries.data?.buckets, liveBucket],
+  );
 
   const qualityScore = metrics.data
     ? (metrics.data.avgGroundedness + metrics.data.avgRelevance) / 2
@@ -39,7 +76,13 @@ export function OverviewPage() {
   const refresh = () => {
     void metrics.refetch();
     void health.refetch();
+    void timeseries.refetch();
   };
+
+  const activeScenarios = scenarios.data?.scenarios ?? [];
+  const openAnomalies = (anomalies.data?.anomalies ?? []).filter(
+    (anomaly) => anomaly.status === "open",
+  );
 
   return (
     <section className="page">
@@ -47,6 +90,31 @@ export function OverviewPage() {
         <h1>Overview</h1>
         <p className="muted">Pipeline health, cost, and quality at a glance.</p>
       </header>
+
+      {activeScenarios.length > 0 ? (
+        <div className="banner banner--warning" role="status">
+          <Badge tone="warning">Scenario</Badge>
+          <span>
+            {activeScenarios
+              .map(
+                (scenario) =>
+                  `${scenario.name} (${Math.ceil(scenario.remainingMs / 1000)}s left)`,
+              )
+              .join(", ")}
+          </span>
+        </div>
+      ) : null}
+
+      {openAnomalies.length > 0 ? (
+        <div className="banner banner--danger" role="status">
+          <Badge tone="danger">Anomaly</Badge>
+          <span>
+            {openAnomalies
+              .map((anomaly) => `${anomaly.severity} ${anomaly.metric}: ${anomaly.message}`)
+              .join(" · ")}
+          </span>
+        </div>
+      ) : null}
 
       {health.isPending ? (
         <LoadingState label="Loading pipeline health" />
@@ -122,6 +190,10 @@ export function OverviewPage() {
               </div>
             </Card>
           </div>
+
+          <Suspense fallback={<Skeleton height="18rem" />}>
+            <OverviewCharts series={series} />
+          </Suspense>
         </>
       )}
     </section>

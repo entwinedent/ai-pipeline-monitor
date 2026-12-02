@@ -1,10 +1,11 @@
-import { streamEventSchema, type Trace } from "@apm/shared";
+import { streamEventSchema, type StreamEvent, type Trace } from "@apm/shared";
 
 export type TraceStreamStatus = "connecting" | "live" | "reconnecting" | "offline";
 
 export type TraceStreamState = {
   status: TraceStreamStatus;
   traces: Trace[];
+  events: StreamEvent[];
   pendingCount: number;
   droppedCount: number;
   paused: boolean;
@@ -40,6 +41,7 @@ export interface StreamClientOptions {
 
 const EVENT_TYPES = ["trace", "scenario", "anomaly", "heartbeat"] as const;
 const EVENT_SOURCE_CLOSED = 2;
+const MAX_EVENTS = 200;
 
 function defaultVisibility(): VisibilityLike {
   if (typeof document === "undefined") {
@@ -75,6 +77,7 @@ export class TraceStreamClient {
   private state: TraceStreamState;
   private readonly listeners = new Set<() => void>();
   private buffer: Trace[] = [];
+  private pendingEvents: StreamEvent[] = [];
   private eventSource: EventSourceLike | null = null;
   private flushTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -100,6 +103,7 @@ export class TraceStreamClient {
     this.state = {
       status: "offline",
       traces: [],
+      events: [],
       pendingCount: 0,
       droppedCount: 0,
       paused: false,
@@ -219,20 +223,29 @@ export class TraceStreamClient {
     }
 
     const result = streamEventSchema.safeParse(raw);
-    if (!result.success || result.data.type !== "trace") {
-      if (!result.success) {
-        this.recordDrop();
+    if (!result.success) {
+      this.recordDrop();
+      return;
+    }
+
+    const parsedEvent = result.data;
+    if (parsedEvent.type === "trace") {
+      this.buffer.unshift(parsedEvent.trace);
+      if (this.buffer.length > this.options.maxTraces) {
+        this.buffer.length = this.options.maxTraces;
+      }
+      if (this.state.pendingCount !== this.buffer.length) {
+        this.state = { ...this.state, pendingCount: this.buffer.length };
+        this.emit();
       }
       return;
     }
 
-    this.buffer.unshift(result.data.trace);
-    if (this.buffer.length > this.options.maxTraces) {
-      this.buffer.length = this.options.maxTraces;
-    }
-    if (this.state.pendingCount !== this.buffer.length) {
-      this.state = { ...this.state, pendingCount: this.buffer.length };
-      this.emit();
+    if (parsedEvent.type === "scenario" || parsedEvent.type === "anomaly") {
+      this.pendingEvents.unshift(parsedEvent);
+      if (this.pendingEvents.length > MAX_EVENTS) {
+        this.pendingEvents.length = MAX_EVENTS;
+      }
     }
   }
 
@@ -242,17 +255,25 @@ export class TraceStreamClient {
   }
 
   private flush(): void {
-    if (this.state.paused || this.buffer.length === 0) {
-      if (!this.state.paused && this.state.pendingCount !== 0) {
-        this.state = { ...this.state, pendingCount: this.buffer.length };
+    if (this.state.paused) {
+      return;
+    }
+    if (this.buffer.length === 0 && this.pendingEvents.length === 0) {
+      if (this.state.pendingCount !== 0) {
+        this.state = { ...this.state, pendingCount: 0 };
         this.emit();
       }
       return;
     }
     const incoming = this.buffer;
     this.buffer = [];
-    const traces = [...incoming, ...this.state.traces].slice(0, this.options.maxTraces);
-    this.state = { ...this.state, traces, pendingCount: 0 };
+    const events = [...this.pendingEvents, ...this.state.events].slice(0, MAX_EVENTS);
+    this.pendingEvents = [];
+    const traces =
+      incoming.length > 0
+        ? [...incoming, ...this.state.traces].slice(0, this.options.maxTraces)
+        : this.state.traces;
+    this.state = { ...this.state, traces, events, pendingCount: 0 };
     this.emit();
   }
 

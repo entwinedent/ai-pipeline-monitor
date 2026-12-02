@@ -458,6 +458,40 @@ body {
   }
 }
 
+.overview-chart-summary {
+  flex: 1;
+  margin: 0;
+}
+
+.overview-charts {
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+}
+
+.overview-chart {
+  height: 220px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.banner--warning {
+  border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
+}
+
+.banner--danger {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+}
+
 @media (max-width: 48rem) {
   .app-shell {
     flex-direction: column;
