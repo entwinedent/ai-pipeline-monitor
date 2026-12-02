@@ -1,0 +1,108 @@
+import { streamSSE } from "hono/streaming";
+import { Hono, type Context } from "hono";
+import { streamHub, type SequencedStreamEvent } from "../stream";
+
+const MAX_CLIENT_QUEUE = 500;
+const HEARTBEAT_MS = 15_000;
+const RETRY_MS = 3_000;
+
+function applyCors(c: Context): void {
+  const origin = c.req.header("origin");
+  const allowed =
+    origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ? origin : "*";
+  c.header("Access-Control-Allow-Origin", allowed);
+  if (origin) {
+    c.header("Vary", "Origin");
+  }
+}
+
+function parseLastEventId(value: string | undefined): number {
+  const parsed = Number.parseInt(value ?? "0", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+export const streamRoutes = new Hono();
+
+streamRoutes.get("/stream", (c) => {
+  applyCors(c);
+  c.header("Cache-Control", "no-cache");
+
+  return streamSSE(c, async (stream) => {
+    const lastEventId = parseLastEventId(c.req.header("Last-Event-ID"));
+    const throughId = streamHub.latestId();
+    const queue: SequencedStreamEvent[] = [];
+    let pumping = false;
+    let overflow = false;
+
+    const isFinished = () => overflow || stream.closed || stream.aborted;
+
+    const writeItem = async (item: SequencedStreamEvent) => {
+      await stream.writeSSE({
+        event: item.event.type,
+        id: String(item.id),
+        data: JSON.stringify(item.event),
+      });
+    };
+
+    const pump = async () => {
+      if (pumping) {
+        return;
+      }
+      pumping = true;
+      try {
+        while (queue.length > 0 && !isFinished()) {
+          await writeItem(queue.shift()!);
+        }
+      } finally {
+        pumping = false;
+        if (queue.length > 0 && !isFinished()) {
+          void pump();
+        }
+      }
+    };
+
+    const unsubscribe = streamHub.subscribe((item) => {
+      if (isFinished()) {
+        return;
+      }
+      queue.push(item);
+      if (queue.length > MAX_CLIENT_QUEUE) {
+        overflow = true;
+        stream.abort();
+        return;
+      }
+      void pump();
+    });
+
+    await stream.write(`retry: ${RETRY_MS}\n\n`);
+
+    const missed = streamHub.eventsBetween(lastEventId, throughId);
+    for (const item of missed) {
+      if (isFinished()) {
+        break;
+      }
+      await writeItem(item);
+    }
+
+    if (!isFinished()) {
+      const heartbeat = setInterval(() => {
+        if (stream.closed || stream.aborted || overflow) {
+          return;
+        }
+        void stream.writeSSE({
+          event: "heartbeat",
+          data: JSON.stringify({ type: "heartbeat", at: new Date().toISOString() }),
+        });
+      }, HEARTBEAT_MS);
+
+      if (!stream.aborted && !stream.closed) {
+        await new Promise<void>((resolve) => {
+          stream.onAbort(() => resolve());
+        });
+      }
+      clearInterval(heartbeat);
+    }
+
+    unsubscribe();
+  });
+});
