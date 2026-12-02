@@ -59,9 +59,11 @@ function combineSignals(signals: AbortSignal[]): AbortSignal {
 }
 
 function isAbortError(error: unknown): boolean {
-  return (
-    error instanceof DOMException && (error.name === "AbortError" || error.name === "TimeoutError")
-  );
+  if (typeof error !== "object" || error === null || !("name" in error)) {
+    return false;
+  }
+  const name = (error as { name?: unknown }).name;
+  return name === "AbortError" || name === "TimeoutError";
 }
 
 function isRetryable(error: unknown): boolean {
