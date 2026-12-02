@@ -76,6 +76,7 @@ export class AnomalyDetector {
   private readonly records: Anomaly[] = [];
   private readonly anomalySeq = { value: 0 };
   private current: OpenBucket | null = null;
+  private suppressAnomalies = false;
 
   constructor(options: {
     clock: Clock;
@@ -124,6 +125,20 @@ export class AnomalyDetector {
     }
     this.current.costUsd += trace.costUsd;
     this.current.groundedness += trace.scores.groundedness;
+  }
+
+  prime(traces: Trace[]): void {
+    const sorted = [...traces].sort(
+      (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
+    );
+    this.suppressAnomalies = true;
+    try {
+      for (const trace of sorted) {
+        this.addTrace(trace);
+      }
+    } finally {
+      this.suppressAnomalies = false;
+    }
   }
 
   ingestBucket(bucket: DetectorBucket, nowMs = this.clock.now()): void {
@@ -183,6 +198,13 @@ export class AnomalyDetector {
     }
 
     const open = state.anomaly !== null && state.anomaly.status === "open";
+
+    if (this.suppressAnomalies) {
+      if (state.anomaly === null && z <= this.warnZ) {
+        this.updateBaseline(state, metric, value);
+      }
+      return;
+    }
 
     if (z > this.warnZ) {
       state.highCount += 1;

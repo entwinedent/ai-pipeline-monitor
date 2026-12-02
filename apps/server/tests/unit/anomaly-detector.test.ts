@@ -1,4 +1,4 @@
-import type { StreamEvent } from "@apm/shared";
+import type { StreamEvent, Trace } from "@apm/shared";
 import { describe, expect, it } from "vitest";
 import { AnomalyDetector, type DetectorBucket } from "../../src/anomalies/detector";
 import { createManualClock } from "../../src/simulator/clock";
@@ -27,6 +27,22 @@ function bucket(partial: Partial<DetectorBucket> = {}): DetectorBucket {
     avgCostUsd: 0.001,
     avgGroundedness: 0.8,
     ...partial,
+  };
+}
+
+function makeTrace(index: number): Trace {
+  return {
+    id: `trace-${index}`,
+    createdAt: new Date(index * 5_000).toISOString(),
+    model: "apm-mid",
+    inputTokens: 100,
+    outputTokens: 50,
+    costUsd: 0.001,
+    totalLatencyMs: 100,
+    status: "ok",
+    stages: [],
+    scores: { groundedness: 0.8, relevance: 0.8 },
+    guardrailFlagged: false,
   };
 }
 
@@ -106,6 +122,18 @@ describe("AnomalyDetector", () => {
     expect(firstAlertIndex).toBeGreaterThan(4);
     expect(firstAlertIndex).toBeLessThan(60);
     expect(detector.list().some((a) => a.metric === "cost" && a.status === "open")).toBe(true);
+  });
+
+  it("primes the baseline from history without emitting anomalies", () => {
+    const { detector, ingest } = makeDetector();
+    detector.prime(Array.from({ length: 45 }, (_, index) => makeTrace(index)));
+
+    expect(detector.list()).toEqual([]);
+
+    for (let index = 0; index < 3; index += 1) {
+      ingest(bucket({ p95LatencyMs: 400 }));
+    }
+    expect(detector.list().some((anomaly) => anomaly.status === "open")).toBe(true);
   });
 
   it("ignores a single outlier", () => {

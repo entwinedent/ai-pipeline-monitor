@@ -1,6 +1,8 @@
 import { serve } from "@hono/node-server";
+import { anomalyDetector } from "./anomalies";
 import { app } from "./app";
 import { env } from "./config/env";
+import { traceStore } from "./store";
 import { trafficEngine } from "./traffic";
 
 const server = serve(
@@ -10,6 +12,7 @@ const server = serve(
     port: env.PORT,
   },
   () => {
+    anomalyDetector.prime(traceStore.all());
     trafficEngine.start();
     console.log(`API listening on http://${env.HOST}:${env.PORT}`);
   },

@@ -101,7 +101,7 @@ export function ScenarioControlPanel() {
             const meta = SCENARIO_UI[name];
             const isActive = activeByName.has(name);
             return (
-              <div className="card" key={name} style={{ boxShadow: "none" }}>
+              <div className="card" key={name} style={{ boxShadow: "none" }} data-testid={`scenario-${name}`}>
                 <div className="stack">
                   <div className="row" style={{ justifyContent: "space-between" }}>
                     <strong>{meta.label}</strong>
@@ -116,6 +116,7 @@ export function ScenarioControlPanel() {
                   <div className="row">
                     <Button
                       variant="primary"
+                      data-testid={`start-${name}`}
                       disabled={busy}
                       onClick={() => start.mutate({ name, durationMs })}
                     >
@@ -123,6 +124,7 @@ export function ScenarioControlPanel() {
                     </Button>
                     <Button
                       variant="secondary"
+                      data-testid={`stop-${name}`}
                       disabled={busy || !isActive}
                       onClick={() => stop.mutate(name)}
                     >
