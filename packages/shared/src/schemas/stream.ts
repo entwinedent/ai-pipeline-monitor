@@ -69,6 +69,10 @@ export const activeScenariosResponseSchema = z.object({
   scenarios: z.array(activeScenarioSchema),
 });
 
+export const anomalyListResponseSchema = z.object({
+  anomalies: z.array(anomalySchema),
+});
+
 export type ScenarioName = z.infer<typeof scenarioNameSchema>;
 export type Anomaly = z.infer<typeof anomalySchema>;
 export type StreamEvent = z.infer<typeof streamEventSchema>;
@@ -78,3 +82,4 @@ export type TimeseriesResponse = z.infer<typeof timeseriesResponseSchema>;
 export type ScenarioState = z.infer<typeof scenarioStateSchema>;
 export type ActiveScenario = z.infer<typeof activeScenarioSchema>;
 export type ActiveScenariosResponse = z.infer<typeof activeScenariosResponseSchema>;
+export type AnomalyListResponse = z.infer<typeof anomalyListResponseSchema>;

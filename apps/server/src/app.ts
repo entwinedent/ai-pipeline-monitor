@@ -1,6 +1,7 @@
 import { apiErrorSchema } from "@apm/shared";
 import { Hono } from "hono";
 import { requestLog } from "./middleware/request-log";
+import { anomalyRoutes } from "./routes/anomalies";
 import { healthRoutes } from "./routes/health";
 import { metricsRoutes } from "./routes/metrics";
 import { scenarioRoutes } from "./routes/scenarios";
@@ -17,6 +18,7 @@ app.route("/api", healthRoutes);
 app.route("/api/traces", traceRoutes);
 app.route("/api/metrics", metricsRoutes);
 app.route("/api/scenarios", scenarioRoutes);
+app.route("/api/anomalies", anomalyRoutes);
 app.route("/api", streamRoutes);
 
 app.notFound((c) =>
