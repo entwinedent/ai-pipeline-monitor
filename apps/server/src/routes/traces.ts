@@ -3,39 +3,15 @@ import {
   traceListQuerySchema,
   traceListResponseSchema,
   traceSchema,
-  type Trace,
-  type TraceListQuery,
 } from "@apm/shared";
 import { Hono } from "hono";
 import { traceStore } from "../store";
-import { decodeCursor, encodeCursor, type TraceCursor } from "../utils/cursor";
+import { decodeCursor } from "../utils/cursor";
 import { apiError } from "../utils/errors";
+import { queryTraces } from "../utils/trace-query";
 import { validateResponse } from "../utils/validate";
 
 export const traceRoutes = new Hono();
-
-type SortableTrace = Pick<Trace, "createdAt" | "id">;
-
-function compareDesc(a: SortableTrace, b: SortableTrace): number {
-  if (a.createdAt !== b.createdAt) {
-    return b.createdAt.localeCompare(a.createdAt);
-  }
-  return b.id.localeCompare(a.id);
-}
-
-function matchesQuery(trace: Trace, query: TraceListQuery): boolean {
-  if (query.status && trace.status !== query.status) return false;
-  if (query.model && trace.model !== query.model) return false;
-  if (query.failedStage && trace.failedStage !== query.failedStage) return false;
-  if (query.minLatencyMs !== undefined && trace.totalLatencyMs < query.minLatencyMs) return false;
-  if (query.from && trace.createdAt < query.from) return false;
-  if (query.to && trace.createdAt > query.to) return false;
-  return true;
-}
-
-function toCursor(trace: Trace): TraceCursor {
-  return { createdAt: trace.createdAt, id: trace.id };
-}
 
 traceRoutes.get("/", (c) => {
   const parsed = traceListQuerySchema.safeParse(c.req.query());
@@ -47,28 +23,19 @@ traceRoutes.get("/", (c) => {
   }
 
   const query = parsed.data;
-  const items = traceStore.all().filter((trace) => matchesQuery(trace, query));
-  items.sort(compareDesc);
-
-  let startIndex = 0;
+  let cursor = null;
   if (query.cursor) {
-    const cursor = decodeCursor(query.cursor);
-    if (!cursor) {
+    const decoded = decodeCursor(query.cursor);
+    if (!decoded || decoded.sortBy !== query.sortBy || decoded.sortDir !== query.sortDir) {
       return c.json(
         validateResponse(apiErrorSchema, apiError("invalid_cursor", "Cursor is invalid")),
         400,
       );
     }
-    const index = items.findIndex((item) => compareDesc(item, cursor) > 0);
-    startIndex = index === -1 ? items.length : index;
+    cursor = decoded;
   }
 
-  const page = items.slice(startIndex, startIndex + query.limit);
-  const hasMore = startIndex + query.limit < items.length;
-  const last = page[page.length - 1];
-  const nextCursor = hasMore && last ? encodeCursor(toCursor(last)) : null;
-  const response = { items: page, nextCursor, total: items.length };
-
+  const response = queryTraces(traceStore.all(), query, cursor);
   return c.json(validateResponse(traceListResponseSchema, response));
 });
 

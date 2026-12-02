@@ -1,6 +1,19 @@
 import { z } from "zod";
 import { statusSchema, stageNameSchema, traceSchema } from "./trace";
 
+export const traceSortBySchema = z.enum([
+  "time",
+  "model",
+  "status",
+  "latency",
+  "tokens",
+  "cost",
+  "groundedness",
+  "relevance",
+]);
+
+export const traceSortDirSchema = z.enum(["asc", "desc"]);
+
 export const traceListQuerySchema = z.object({
   status: statusSchema.optional(),
   model: z.string().optional(),
@@ -8,6 +21,8 @@ export const traceListQuerySchema = z.object({
   minLatencyMs: z.coerce.number().nonnegative().optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
+  sortBy: traceSortBySchema.default("time"),
+  sortDir: traceSortDirSchema.default("desc"),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   cursor: z.string().optional(),
 });
@@ -41,3 +56,5 @@ export type TraceListQuery = z.infer<typeof traceListQuerySchema>;
 export type TraceListResponse = z.infer<typeof traceListResponseSchema>;
 export type MetricsSummary = z.infer<typeof metricsSummarySchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
+export type TraceSortBy = z.infer<typeof traceSortBySchema>;
+export type TraceSortDir = z.infer<typeof traceSortDirSchema>;
