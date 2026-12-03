@@ -21,7 +21,7 @@ type LiveFeedTableProps = {
 
 export function LiveFeedTable({ traces, highlightIds }: LiveFeedTableProps) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap table-wrap--live">
       <table className="traces-table live-feed-table">
         <thead>
           <tr>

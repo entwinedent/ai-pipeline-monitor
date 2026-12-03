@@ -146,4 +146,42 @@ describe("SSE stream replay", () => {
     expect(ids(secondFrames)).toEqual(["1", "2"]);
     expect(new Set(ids(secondFrames)).size).toBe(ids(secondFrames).length);
   });
+
+  it("replays only the most recent events to a fresh connection", async () => {
+    const bus = new StreamEventBus();
+    const hub = new StreamHub(bus);
+    const freshApp = new Hono().route("/api", createStreamRoutes(hub));
+
+    const base = hub.latestId();
+    for (let index = 1; index <= 80; index += 1) {
+      bus.publish({ type: "heartbeat", at: new Date().toISOString() });
+    }
+    const expectedTail = Array.from(
+      { length: 50 },
+      (_, index) => String(base + 31 + index),
+    );
+
+    const fresh = await freshApp.request("/api/stream");
+    const freshFrames = await readUntil(
+      fresh,
+      (frames) => ids(frames).length >= 50,
+    );
+    expect(ids(freshFrames)).toEqual(expectedTail);
+
+    const resumed = await freshApp.request("/api/stream", {
+      headers: { "Last-Event-ID": String(base + 10) },
+    });
+    bus.publish({ type: "heartbeat", at: new Date().toISOString() });
+    const resumedFrames = await readUntil(
+      resumed,
+      (frames) => ids(frames).includes(String(base + 80)) &&
+        ids(frames).includes(String(base + 81)),
+    );
+    const resumedIds = [...ids(resumedFrames)].sort(
+      (a, b) => Number(a) - Number(b),
+    );
+    expect(resumedIds).toEqual(
+      Array.from({ length: 71 }, (_, index) => String(base + 11 + index)),
+    );
+  });
 });

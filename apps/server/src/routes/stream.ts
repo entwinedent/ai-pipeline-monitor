@@ -5,6 +5,7 @@ import { streamHub, type SequencedStreamEvent, type StreamHub as StreamHubType }
 const MAX_CLIENT_QUEUE = 500;
 const HEARTBEAT_MS = 15_000;
 const RETRY_MS = 3_000;
+const FRESH_REPLAY_LIMIT = 50;
 
 function applyCors(c: Context): void {
   const origin = c.req.header("origin");
@@ -83,7 +84,9 @@ export function createStreamRoutes(hub: StreamHubType = streamHub) {
       data: JSON.stringify({ bootId: hub.bootId }),
     });
 
-    const missed = hub.eventsBetween(lastEventId, throughId);
+    const missedAll = hub.eventsBetween(lastEventId, throughId);
+    const missed =
+      lastEventId === 0 ? missedAll.slice(-FRESH_REPLAY_LIMIT) : missedAll;
     for (const item of missed) {
       if (isFinished()) {
         break;

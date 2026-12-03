@@ -355,6 +355,11 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
+.table-wrap--live {
+  height: 70vh;
+  overflow-y: auto;
+}
+
 .traces-table {
   width: 100%;
   border-collapse: collapse;
