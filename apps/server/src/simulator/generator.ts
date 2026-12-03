@@ -1,4 +1,10 @@
-import { STAGE_NAMES, type Stage, type StageName, type Trace } from "@apm/shared";
+import {
+  STAGE_NAMES,
+  type GuardrailReason,
+  type Stage,
+  type StageName,
+  type Trace,
+} from "@apm/shared";
 import type { Clock } from "./clock";
 import { getModelProfile, pickModelProfile, type ModelProfile } from "./models";
 import { clamp01, createRng, sampleLognormal, type Rng } from "./random";
@@ -14,6 +20,30 @@ export type TraceGeneratorOptions = {
 
 function clampInt(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+const GUARDRAIL_REASON_WEIGHTS: Record<GuardrailReason, number> = {
+  pii: 0.2,
+  toxicity: 0.15,
+  ungrounded: 0.2,
+  "off-topic": 0.25,
+  "prompt-injection": 0.2,
+};
+
+function pickGuardrailReason(rng: Rng, groundedness: number): GuardrailReason {
+  const weights: Record<GuardrailReason, number> = {
+    ...GUARDRAIL_REASON_WEIGHTS,
+    ungrounded: GUARDRAIL_REASON_WEIGHTS.ungrounded + (1 - groundedness) * 0.5,
+  };
+  const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
+  let roll = rng() * total;
+  for (const reason of Object.keys(weights) as GuardrailReason[]) {
+    roll -= weights[reason];
+    if (roll <= 0) {
+      return reason;
+    }
+  }
+  return "off-topic";
 }
 
 export class TraceGenerator {
@@ -97,6 +127,9 @@ export class TraceGenerator {
     );
     const feedback =
       this.rng() < Math.min(1, 0.12 + conditions.thumbsDownBoost) ? "down" : "up";
+    const guardrailReason = guardrailFlagged
+      ? pickGuardrailReason(this.rng, groundedness)
+      : undefined;
 
     const id = `trace_${this.traceCounter.toString().padStart(4, "0")}_${Math.floor(
       this.rng() * 0xffffffff,
@@ -119,6 +152,7 @@ export class TraceGenerator {
         relevance,
       },
       guardrailFlagged,
+      ...(guardrailReason ? { guardrailReason } : {}),
       feedback,
     };
   }

@@ -30,7 +30,7 @@ const only = args.scenario ? [args.scenario] : SCENARIOS;
 // legitimate but not required (e.g. an outage can also move latency).
 const EXPECTED = {
   "latency-spike": { expected: ["latency"], allowed: ["errorRate"] },
-  "quality-drop": { expected: ["quality"], allowed: [] },
+  "quality-drop": { expected: ["quality"], allowed: ["guardrailRate"] },
   outage: { expected: ["errorRate"], allowed: ["latency", "quality"] },
   "cost-drift": { expected: ["cost"], allowed: [] },
 };

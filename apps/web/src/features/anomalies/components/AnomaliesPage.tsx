@@ -18,6 +18,7 @@ function formatMetricValue(metric: Anomaly["metric"], value: number): string {
       return formatCost(value);
     case "errorRate":
     case "quality":
+    case "guardrailRate":
       return formatPercent(value);
   }
 }

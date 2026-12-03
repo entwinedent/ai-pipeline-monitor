@@ -8,23 +8,26 @@ export type DetectorBucket = {
   errorRate: number;
   avgCostUsd: number;
   avgGroundedness: number;
+  flaggedRate?: number;
   count?: number;
 };
 
 type MetricKey = Anomaly["metric"];
 
-const METRICS: MetricKey[] = ["latency", "errorRate", "cost", "quality"];
+const METRICS: MetricKey[] = ["latency", "errorRate", "cost", "quality", "guardrailRate"];
 const ALPHA: Record<MetricKey, number> = {
   latency: 0.05,
   errorRate: 0.05,
   cost: 0.03,
   quality: 0.05,
+  guardrailRate: 0.05,
 };
 const DIRECTION: Record<MetricKey, 1 | -1> = {
   latency: 1,
   errorRate: 1,
   cost: 1,
   quality: -1,
+  guardrailRate: 1,
 };
 const WARN_Z = 3;
 const CRIT_Z = 5;
@@ -44,6 +47,8 @@ function observedFor(metric: MetricKey, bucket: DetectorBucket): number {
       return bucket.avgCostUsd;
     case "quality":
       return bucket.avgGroundedness;
+    case "guardrailRate":
+      return bucket.flaggedRate ?? 0;
   }
 }
 
@@ -64,6 +69,7 @@ type OpenBucket = {
   errors: number;
   costUsd: number;
   groundedness: number;
+  flagged: number;
 };
 
 export class AnomalyDetector {
@@ -111,6 +117,7 @@ export class AnomalyDetector {
         errors: 0,
         costUsd: 0,
         groundedness: 0,
+        flagged: 0,
       };
     }
     if (startMs < this.current.startMs) {
@@ -124,6 +131,9 @@ export class AnomalyDetector {
     }
     this.current.costUsd += trace.costUsd;
     this.current.groundedness += trace.scores.groundedness;
+    if (trace.guardrailFlagged) {
+      this.current.flagged += 1;
+    }
   }
 
   prime(traces: Trace[]): void {
@@ -161,6 +171,7 @@ export class AnomalyDetector {
       errorRate: bucket.errors / count,
       avgCostUsd: bucket.costUsd / count,
       avgGroundedness: bucket.groundedness / count,
+      flaggedRate: bucket.flagged / count,
       count: bucket.count,
     };
   }
@@ -194,7 +205,7 @@ export class AnomalyDetector {
 
     const ewmaSigma = Math.sqrt(Math.max(0, state.m2));
     const sigma =
-      metric === "errorRate"
+      metric === "errorRate" || metric === "guardrailRate"
         ? Math.max(ewmaSigma, this.binomialFloor(state.mean, count))
         : ewmaSigma;
     const direction = DIRECTION[metric];
@@ -278,6 +289,8 @@ export class AnomalyDetector {
         return value >= mean * 1.25;
       case "errorRate":
         return value - mean >= 0.03;
+      case "guardrailRate":
+        return value - mean >= 0.05;
       case "cost":
         return value >= mean * 1.2;
       case "quality":

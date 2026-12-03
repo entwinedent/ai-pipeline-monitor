@@ -10,7 +10,7 @@ export const scenarioNameSchema = z.enum([
 
 export const anomalySchema = z.object({
   id: z.string(),
-  metric: z.enum(["latency", "errorRate", "cost", "quality"]),
+  metric: z.enum(["latency", "errorRate", "cost", "quality", "guardrailRate"]),
   severity: z.enum(["warning", "critical"]),
   status: z.enum(["open", "resolved"]),
   openedAt: z.string().datetime(),

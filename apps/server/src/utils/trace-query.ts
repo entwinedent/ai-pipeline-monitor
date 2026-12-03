@@ -7,6 +7,9 @@ function matchesQuery(trace: Trace, query: TraceListQuery): boolean {
   if (query.model && trace.model !== query.model) return false;
   if (query.failedStage && trace.failedStage !== query.failedStage) return false;
   if (query.minLatencyMs !== undefined && trace.totalLatencyMs < query.minLatencyMs) return false;
+  if (query.guardrailFlagged !== undefined && trace.guardrailFlagged !== query.guardrailFlagged)
+    return false;
+  if (query.guardrailReason && trace.guardrailReason !== query.guardrailReason) return false;
   if (query.from && trace.createdAt < query.from) return false;
   if (query.to && trace.createdAt > query.to) return false;
   return true;

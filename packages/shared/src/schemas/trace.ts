@@ -3,6 +3,13 @@ import { STAGE_NAMES } from "../constants/stages";
 
 export const stageNameSchema = z.enum(STAGE_NAMES);
 export const statusSchema = z.enum(["ok", "error", "timeout"]);
+export const guardrailReasonSchema = z.enum([
+  "pii",
+  "toxicity",
+  "ungrounded",
+  "off-topic",
+  "prompt-injection",
+]);
 
 export const stageSchema = z.object({
   name: stageNameSchema,
@@ -28,8 +35,10 @@ export const traceSchema = z.object({
     relevance: z.number().min(0).max(1),
   }),
   guardrailFlagged: z.boolean(),
+  guardrailReason: guardrailReasonSchema.optional(),
   feedback: z.enum(["up", "down"]).optional(),
 });
 
 export type Stage = z.infer<typeof stageSchema>;
 export type Trace = z.infer<typeof traceSchema>;
+export type GuardrailReason = z.infer<typeof guardrailReasonSchema>;
