@@ -1,6 +1,8 @@
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { app } from "../../src/app";
-import { streamEventBus, streamHub } from "../../src/stream";
+import { createStreamRoutes } from "../../src/routes/stream";
+import { StreamEventBus, StreamHub, streamEventBus, streamHub } from "../../src/stream";
 
 type SseFrame = {
   id?: string;
@@ -95,5 +97,53 @@ describe("SSE stream replay", () => {
 
     const combined = [...ids(firstFrames), ...ids(liveFrames)];
     expect([...new Set(combined)].sort()).toEqual([id(1), id(2), id(3), id(4)]);
+  });
+
+  it("signals a server restart with a new boot id and restarts the id sequence", async () => {
+    const bootIdOf = (frames: SseFrame[]) => {
+      const boot = frames.find((frame) => frame.event === "boot");
+      return boot?.data ? (JSON.parse(boot.data) as { bootId: string }).bootId : null;
+    };
+
+    // "Server A": its own bus + hub, mounted on a fresh Hono app.
+    const busA = new StreamEventBus();
+    const hubA = new StreamHub(busA);
+    const appA = new Hono().route("/api", createStreamRoutes(hubA));
+    busA.publish({ type: "heartbeat", at: new Date().toISOString() });
+    busA.publish({ type: "heartbeat", at: new Date().toISOString() });
+
+    const first = await appA.request("/api/stream");
+    const firstFrames = await readUntil(first, (frames) =>
+      frames.some((frame) => frame.event === "boot"),
+    );
+    const bootA = bootIdOf(firstFrames);
+    expect(bootA).toBeTruthy();
+    expect(hubA.latestId()).toBe(2);
+
+    // "Server B" (the restart): new bus + hub => new bootId and ids restart at 1.
+    const busB = new StreamEventBus();
+    const hubB = new StreamHub(busB);
+    const appB = new Hono().route("/api", createStreamRoutes(hubB));
+
+    // The client reconnects with its stale cursor from before the restart.
+    const second = await appB.request("/api/stream", {
+      headers: { "Last-Event-ID": "2" },
+    });
+    busB.publish({ type: "heartbeat", at: new Date().toISOString() });
+    busB.publish({ type: "heartbeat", at: new Date().toISOString() });
+
+    const secondFrames = await readUntil(
+      second,
+      (frames) => ids(frames).length >= 2,
+      5_000,
+    );
+
+    const bootB = bootIdOf(secondFrames);
+    expect(bootB).toBeTruthy();
+    expect(bootB).not.toBe(bootA);
+
+    // Fresh boot: ids restart at 1 with no replay of the old sequence and no gaps.
+    expect(ids(secondFrames)).toEqual(["1", "2"]);
+    expect(new Set(ids(secondFrames)).size).toBe(ids(secondFrames).length);
   });
 });

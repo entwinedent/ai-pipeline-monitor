@@ -1,6 +1,6 @@
 import { streamSSE } from "hono/streaming";
 import { Hono, type Context } from "hono";
-import { streamHub, type SequencedStreamEvent } from "../stream";
+import { streamHub, type SequencedStreamEvent, type StreamHub as StreamHubType } from "../stream";
 
 const MAX_CLIENT_QUEUE = 500;
 const HEARTBEAT_MS = 15_000;
@@ -21,17 +21,18 @@ function parseLastEventId(value: string | undefined): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
-export const streamRoutes = new Hono();
+export function createStreamRoutes(hub: StreamHubType = streamHub) {
+  const routes = new Hono();
 
-streamRoutes.get("/stream", (c) => {
-  applyCors(c);
-  c.header("Cache-Control", "no-cache");
+  routes.get("/stream", (c) => {
+    applyCors(c);
+    c.header("Cache-Control", "no-cache");
 
-  return streamSSE(c, async (stream) => {
-    const lastEventId = parseLastEventId(
-      c.req.header("Last-Event-ID") ?? c.req.query("lastEventId"),
-    );
-    const throughId = streamHub.latestId();
+    return streamSSE(c, async (stream) => {
+      const lastEventId = parseLastEventId(
+        c.req.header("Last-Event-ID") ?? c.req.query("lastEventId"),
+      );
+      const throughId = hub.latestId();
     const queue: SequencedStreamEvent[] = [];
     let pumping = false;
     let overflow = false;
@@ -63,7 +64,7 @@ streamRoutes.get("/stream", (c) => {
       }
     };
 
-    const unsubscribe = streamHub.subscribe((item) => {
+    const unsubscribe = hub.subscribe((item) => {
       if (isFinished()) {
         return;
       }
@@ -77,8 +78,12 @@ streamRoutes.get("/stream", (c) => {
     });
 
     await stream.write(`retry: ${RETRY_MS}\n\n`);
+    await stream.writeSSE({
+      event: "boot",
+      data: JSON.stringify({ bootId: hub.bootId }),
+    });
 
-    const missed = streamHub.eventsBetween(lastEventId, throughId);
+    const missed = hub.eventsBetween(lastEventId, throughId);
     for (const item of missed) {
       if (isFinished()) {
         break;
@@ -106,5 +111,10 @@ streamRoutes.get("/stream", (c) => {
     }
 
     unsubscribe();
+    });
   });
-});
+
+  return routes;
+}
+
+export const streamRoutes = createStreamRoutes(streamHub);

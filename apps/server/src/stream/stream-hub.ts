@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { StreamEvent } from "@apm/shared";
 import type { StreamEventBus } from "./event-bus";
 
@@ -9,6 +10,7 @@ export type SequencedStreamEvent = {
 };
 
 export class StreamHub {
+  readonly bootId = randomUUID();
   private sequence = 0;
   private readonly buffer: SequencedStreamEvent[] = [];
   private readonly listeners = new Set<(item: SequencedStreamEvent) => void>();

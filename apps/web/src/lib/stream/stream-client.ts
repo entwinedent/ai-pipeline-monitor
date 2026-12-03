@@ -40,7 +40,7 @@ export interface StreamClientOptions {
   random?: () => number;
 }
 
-const EVENT_TYPES = ["trace", "scenario", "anomaly", "heartbeat"] as const;
+const EVENT_TYPES = ["trace", "scenario", "anomaly", "heartbeat", "boot"] as const;
 const EVENT_SOURCE_CLOSED = 2;
 const MAX_EVENTS = 200;
 
@@ -59,6 +59,15 @@ function defaultVisibility(): VisibilityLike {
 
 function defaultCreateEventSource(url: string): EventSourceLike {
   return new EventSource(url) as unknown as EventSourceLike;
+}
+
+function isBootPayload(raw: unknown): raw is { bootId: string } {
+  return (
+    typeof raw === "object" &&
+    raw !== null &&
+    "bootId" in raw &&
+    typeof (raw as { bootId?: unknown }).bootId === "string"
+  );
 }
 
 export class TraceStreamClient {
@@ -90,6 +99,7 @@ export class TraceStreamClient {
   private hiddenClosed = false;
   private lastEventId = 0;
   private streamMonitorId: number | null = null;
+  private bootId: string | null = null;
 
   constructor(options: StreamClientOptions) {
     this.options = {
@@ -227,6 +237,11 @@ export class TraceStreamClient {
       return;
     }
 
+    if (isBootPayload(raw)) {
+      this.handleBoot(raw.bootId);
+      return;
+    }
+
     const result = streamEventSchema.safeParse(raw);
     if (!result.success) {
       this.recordDrop();
@@ -254,6 +269,28 @@ export class TraceStreamClient {
     }
   }
 
+  private handleBoot(bootId: string): void {
+    if (this.bootId === bootId) {
+      return;
+    }
+    const isNewBoot = this.bootId !== null;
+    this.bootId = bootId;
+    if (!isNewBoot) {
+      return;
+    }
+    this.lastEventId = 0;
+    this.buffer = [];
+    this.pendingEvents = [];
+    this.state = {
+      ...this.state,
+      traces: [],
+      events: [],
+      pendingCount: 0,
+      lastEventId: 0,
+    };
+    this.emit();
+  }
+
   private recordDrop(): void {
     this.state = { ...this.state, droppedCount: this.state.droppedCount + 1 };
     this.emit();
@@ -274,9 +311,17 @@ export class TraceStreamClient {
     this.buffer = [];
     const events = [...this.pendingEvents, ...this.state.events].slice(0, MAX_EVENTS);
     this.pendingEvents = [];
+    const existingIds = new Set(this.state.traces.map((trace) => trace.id));
+    const fresh: Trace[] = [];
+    for (const trace of incoming) {
+      if (!existingIds.has(trace.id)) {
+        existingIds.add(trace.id);
+        fresh.push(trace);
+      }
+    }
     const traces =
-      incoming.length > 0
-        ? [...incoming, ...this.state.traces].slice(0, this.options.maxTraces)
+      fresh.length > 0
+        ? [...fresh, ...this.state.traces].slice(0, this.options.maxTraces)
         : this.state.traces;
     this.state = { ...this.state, traces, events, pendingCount: 0 };
     this.emit();

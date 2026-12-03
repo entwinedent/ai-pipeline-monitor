@@ -204,6 +204,46 @@ describe("createStreamClient", () => {
     client.destroy();
   });
 
+  it("resets cursor and buffer when a new boot id arrives", () => {
+    const { client } = makeClient();
+    client.start();
+    const source = latestSource();
+    source.open();
+
+    source.emit("boot", JSON.stringify({ bootId: "boot-1" }), "");
+    source.emit("trace", traceEvent("trace-1"), "1");
+    vi.advanceTimersByTime(250);
+    expect(client.getState().traces.map((t) => t.id)).toEqual(["trace-1"]);
+    expect(client.getState().lastEventId).toBe(1);
+
+    source.emit("boot", JSON.stringify({ bootId: "boot-2" }), "");
+    expect(client.getState().traces).toEqual([]);
+    expect(client.getState().lastEventId).toBe(0);
+
+    source.emit("trace", traceEvent("trace-1"), "1");
+    source.emit("trace", traceEvent("trace-2"), "2");
+    vi.advanceTimersByTime(250);
+    expect(client.getState().traces.map((t) => t.id)).toEqual(["trace-2", "trace-1"]);
+
+    client.destroy();
+  });
+
+  it("dedupes traces by trace id across flushes", () => {
+    const { client } = makeClient();
+    client.start();
+    const source = latestSource();
+    source.open();
+    source.emit("boot", JSON.stringify({ bootId: "boot-1" }), "");
+
+    source.emit("trace", traceEvent("trace-1"), "1");
+    vi.advanceTimersByTime(250);
+    source.emit("trace", traceEvent("trace-1"), "2");
+    vi.advanceTimersByTime(250);
+
+    expect(client.getState().traces.map((t) => t.id)).toEqual(["trace-1"]);
+    client.destroy();
+  });
+
   it("closes when hidden and resumes with lastEventId", () => {
     const { client, visibility } = makeClient();
     client.start();
