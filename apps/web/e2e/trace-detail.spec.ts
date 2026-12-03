@@ -4,9 +4,11 @@ test("trace detail renders waterfall, scores, and returns to traces", async ({
   page,
 }) => {
   await page.goto("/traces");
-  await page.waitForSelector("tbody tr", { timeout: 15_000 });
+  await page.waitForSelector('[role="row"][aria-rowindex]', { timeout: 15_000 });
 
-  const firstLink = page.locator("tbody tr td a.table-link").first();
+  const firstLink = page
+    .locator('.vtable--traces [role="row"][aria-rowindex] a.table-link')
+    .first();
   await firstLink.click();
   await expect(page).toHaveURL(/\/traces\/.+/);
 
@@ -16,7 +18,7 @@ test("trace detail renders waterfall, scores, and returns to traces", async ({
   await expect(page.locator(".score-row__label", { hasText: "Relevance" })).toBeVisible();
   await expect(page.locator(".card__title", { hasText: "Guardrail" })).toBeVisible();
 
-  // The real content is the table; bars are decorative.
+  // The real content is the row list; bars are decorative.
   await expect(page.locator(".waterfall")).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator(".traces-table tbody tr").first()).toBeVisible();
 

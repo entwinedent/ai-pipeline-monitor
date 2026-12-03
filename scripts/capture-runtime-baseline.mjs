@@ -22,7 +22,7 @@ async function domStats(page) {
   return page.evaluate(() => ({
     domNodes: document.querySelectorAll("*").length,
     usedJSHeapSize: performance.memory?.usedJSHeapSize ?? null,
-    rows: document.querySelectorAll("tbody tr").length,
+    rows: document.querySelectorAll('.vtable [role="row"][aria-rowindex]').length,
   }));
 }
 
@@ -67,22 +67,19 @@ const baseline = {};
 
 // --- Traces page: load everything, then measure -----------------------------
 await page.goto(`${WEB}/traces`, { waitUntil: "networkidle" });
-await page.waitForSelector("tbody tr", { timeout: 15_000 });
+await page.waitForSelector('.vtable [role="row"][aria-rowindex]', { timeout: 15_000 });
 
 let clicks = 0;
 for (;;) {
   const button = page.getByRole("button", { name: /load more/i });
   if ((await button.count()) === 0) break;
-  const before = await page.locator("tbody tr").count();
-  await button.click();
+  await Promise.all([
+    page.waitForResponse((res) => res.url().includes("/api/traces"), {
+      timeout: 10_000,
+    }),
+    button.click(),
+  ]).catch(() => {});
   clicks += 1;
-  await page
-    .waitForFunction(
-      (prev) => document.querySelectorAll("tbody tr").length > prev,
-      before,
-      { timeout: 10_000 },
-    )
-    .catch(() => {});
   if (clicks > 80) break;
 }
 log(`traces: loaded all rows after ${clicks} "Load more" clicks`);

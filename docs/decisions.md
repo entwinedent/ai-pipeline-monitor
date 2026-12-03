@@ -27,3 +27,17 @@ Runtime baselines (before virtualization, captured `2026-12-03` via `scripts/cap
 These are the 'before' numbers virtualization must beat: ~45k DOM nodes and ~300MB heap on the traces page is the target.
 
 Pages shipped: `/traces/:id` is a real detail page - CSS-only stage waterfall (`computeWaterfall` pure fn, min-width bars, `aria-hidden` visuals with a real data table as the accessible content), score bars with a 0.6 threshold marker, guardrail reason, failure details, collapsible raw JSON, 404-aware not-found state, and a back link that restores the originating view's filters/sort via router state. `/quality` is now the guardrail tracker on `GET /api/metrics/quality`: URL-backed 15m/1h/6h window, KPI cards, lazy recharts trigger chart with text summary + table toggle, CSS reason breakdown and model table, score histograms with threshold line, latest flagged traces, 12s polling plus stream-event invalidation. E2E lesson: scenario-based specs must stop leftover scenarios first - an active outage suppresses the guardrail stage and will silently break a flag-rate assertion.
+
+Virtualization results (`@tanstack/react-virtual@3.14.28`, measured with `scripts/capture-runtime-baseline.mjs` against `vite preview`):
+
+| Metric | Before | After |
+|---|---|---|
+| Traces DOM nodes (all pages loaded) | 45,195 | **348** (-99%) |
+| Traces rendered rows | 4,100 | 23 |
+| JS heap after full load | 81 MB | **17 MB** |
+| 10s scroll long tasks | 0 | 0 |
+| Live Feed DOM nodes (5 min) | 1,860 | **250** |
+| Live Feed rendered rows | 200 | 21 |
+
+Implementation notes: both tables are now div-based virtual lists with explicit `role=table`/`row`/`cell`/`columnheader`, `aria-rowcount` and `aria-rowindex`, and a sticky header. The Traces table keeps a visible 'Load more' button and also fetches the next page when the scroller nears the bottom. The Live Feed uses absolutely positioned rows in the fixed-height scroller; when the user has scrolled down, prepends shift `scrollTop` by the inserted height so the viewport doesn't jump, and a 'N new - jump to latest' pill accumulates arrivals instead. This should also eliminate the residual ~0.09 CLS from row prepends since rows no longer reflow - worth re-running Lighthouse to confirm.
+CLS follow-up: Lighthouse on `/live` after virtualization reports **CLS 0.0002** (was 0.037-0.137 across runs) - the absolutely positioned rows eliminated the prepend reflow entirely. Performance score stayed 1.0; LCP remains noisy (496-584ms) because the LCP element is stream-fed text.

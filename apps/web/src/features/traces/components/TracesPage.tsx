@@ -113,6 +113,11 @@ export function TracesPage() {
             sortDir={sortDir}
             onSort={handleSort}
             returnTo={`/traces${searchParams.size > 0 ? `?${searchParams.toString()}` : ""}`}
+            onEndReached={() => {
+              if (query.hasNextPage && !query.isFetchingNextPage) {
+                void query.fetchNextPage();
+              }
+            }}
           />
           {query.hasNextPage ? (
             <div>

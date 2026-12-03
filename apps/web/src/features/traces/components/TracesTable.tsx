@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Trace, TraceSortBy, TraceSortDir } from "@apm/shared";
 import { Badge, Skeleton } from "../../../components/ui";
 import {
@@ -14,6 +16,8 @@ const STATUS_TONES: Record<Trace["status"], "success" | "danger" | "warning"> = 
   error: "danger",
   timeout: "warning",
 };
+
+const ROW_HEIGHT = 45;
 
 const COLUMNS: { key: TraceSortBy; label: string }[] = [
   { key: "time", label: "Time" },
@@ -32,90 +36,158 @@ type TracesTableProps = {
   sortDir: TraceSortDir;
   onSort: (sortBy: TraceSortBy) => void;
   returnTo?: string;
+  onEndReached?: () => void;
 };
 
-export function TracesTable({ traces, sortBy, sortDir, onSort, returnTo }: TracesTableProps) {
+export function TracesTable({
+  traces,
+  sortBy,
+  sortDir,
+  onSort,
+  returnTo,
+  onEndReached,
+}: TracesTableProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const virtualizer = useVirtualizer({
+    count: traces.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 10,
+  });
+
+  const virtualRows = virtualizer.getVirtualItems();
+
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el || !onEndReached) {
+      return;
+    }
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 240) {
+      onEndReached();
+    }
+  };
+
   return (
-    <div className="table-wrap">
-      <table className="traces-table">
-        <thead>
-          <tr>
-            {COLUMNS.map((column) => {
-              const active = column.key === sortBy;
-              const ariaSort = active ? (sortDir === "asc" ? "ascending" : "descending") : "none";
-              return (
-                <th key={column.key} scope="col" aria-sort={ariaSort}>
-                  <button
-                    type="button"
-                    className="sort-button"
-                    onClick={() => onSort(column.key)}
-                  >
-                    {column.label}
-                    <span aria-hidden="true" className="sort-indicator">
-                      {active ? (sortDir === "asc" ? "↑" : "↓") : "↕"}
-                    </span>
-                  </button>
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {traces.map((trace) => (
-            <tr key={trace.id}>
-              <td>
-                <Link
-                  className="table-link mono"
-                  to={`/traces/${trace.id}`}
-                  state={returnTo ? { from: returnTo } : undefined}
+    <div
+      ref={scrollRef}
+      onScroll={handleScroll}
+      className="table-wrap vtable-scroll"
+      role="region"
+      aria-label="Pipeline traces"
+    >
+      <div role="table" aria-rowcount={traces.length + 1} className="vtable vtable--traces">
+        <div role="row" className="vtable__head">
+          {COLUMNS.map((column) => {
+            const active = column.key === sortBy;
+            const ariaSort = active
+              ? sortDir === "asc"
+                ? "ascending"
+                : "descending"
+              : "none";
+            return (
+              <div
+                key={column.key}
+                role="columnheader"
+                aria-sort={ariaSort}
+                className="vtable__cell vtable__cell--head"
+              >
+                <button
+                  type="button"
+                  className="sort-button"
+                  onClick={() => onSort(column.key)}
                 >
-                  {formatDateTime(trace.createdAt)}
-                </Link>
-              </td>
-              <td className="mono">{trace.model}</td>
-              <td>
-                <Badge tone={STATUS_TONES[trace.status]}>{trace.status}</Badge>
-              </td>
-              <td className="mono">{formatDuration(trace.totalLatencyMs)}</td>
-              <td className="mono">
-                {formatNumber(trace.inputTokens)} / {formatNumber(trace.outputTokens)}
-              </td>
-              <td className="mono">{formatCost(trace.costUsd)}</td>
-              <td className="mono">{formatPercent(trace.scores.groundedness)}</td>
-              <td className="mono">{formatPercent(trace.scores.relevance)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  {column.label}
+                  <span aria-hidden="true" className="sort-indicator">
+                    {active ? (sortDir === "asc" ? "↑" : "↓") : "⇅"}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+          {virtualRows.map((virtualRow) => {
+            const trace = traces[virtualRow.index];
+            if (!trace) {
+              return null;
+            }
+            return (
+              <div
+                key={trace.id}
+                role="row"
+                aria-rowindex={virtualRow.index + 2}
+                data-index={virtualRow.index}
+                ref={virtualizer.measureElement}
+                className="vtable__row"
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+              >
+                <div role="cell" className="vtable__cell">
+                  <Link
+                    className="table-link mono"
+                    to={`/traces/${trace.id}`}
+                    state={returnTo ? { from: returnTo } : undefined}
+                  >
+                    {formatDateTime(trace.createdAt)}
+                  </Link>
+                </div>
+                <div role="cell" className="vtable__cell mono">
+                  {trace.model}
+                </div>
+                <div role="cell" className="vtable__cell">
+                  <Badge tone={STATUS_TONES[trace.status]}>{trace.status}</Badge>
+                </div>
+                <div role="cell" className="vtable__cell mono">
+                  {formatDuration(trace.totalLatencyMs)}
+                </div>
+                <div role="cell" className="vtable__cell mono">
+                  {formatNumber(trace.inputTokens)} / {formatNumber(trace.outputTokens)}
+                </div>
+                <div role="cell" className="vtable__cell mono">
+                  {formatCost(trace.costUsd)}
+                </div>
+                <div role="cell" className="vtable__cell mono">
+                  {formatPercent(trace.scores.groundedness)}
+                </div>
+                <div role="cell" className="vtable__cell mono">
+                  {formatPercent(trace.scores.relevance)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
 
 export function TracesTableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
-    <div className="table-wrap" aria-busy="true" aria-label="Loading traces">
-      <table className="traces-table">
-        <thead>
-          <tr>
-            {COLUMNS.map((column) => (
-              <th key={column.key} scope="col">
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }, (_, rowIndex) => (
-            <tr key={rowIndex}>
-              {COLUMNS.map((column, columnIndex) => (
-                <td key={`${rowIndex}-${columnIndex}`}>
-                  <Skeleton height="1rem" width={columnIndex === 0 ? "9rem" : "5rem"} />
-                </td>
-              ))}
-            </tr>
+    <div className="table-wrap vtable-scroll" aria-busy="true" aria-label="Loading traces">
+      <div className="vtable vtable--traces">
+        <div className="vtable__head" role="row">
+          {COLUMNS.map((column) => (
+            <div key={column.key} className="vtable__cell vtable__cell--head">
+              {column.label}
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+        {Array.from({ length: rows }, (_, rowIndex) => (
+          <div key={rowIndex} className="vtable__row vtable__row--static">
+            {COLUMNS.map((column, columnIndex) => (
+              <div key={`${rowIndex}-${columnIndex}`} className="vtable__cell">
+                <Skeleton height="1rem" width={columnIndex === 0 ? "9rem" : "5rem"} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
