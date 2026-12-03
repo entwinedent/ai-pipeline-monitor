@@ -7,3 +7,6 @@ test-results
 package-lock.json
 docs/case-study/assets/**
 *.min.js
+
+# GitHub issue forms are YAML despite the .md extension - prettier would mangle them
+.github/ISSUE_TEMPLATE/**

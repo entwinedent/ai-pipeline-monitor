@@ -1,6 +1,6 @@
 name: Lighthouse
 
-on:
+"on":
   push:
     branches: [main, master]
   pull_request:
