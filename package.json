@@ -11,6 +11,7 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,green \"npm run dev -w @apm/server\" \"npm run dev -w @apm/web\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
+    "concurrently": "^10.0.7",
     "lighthouse": "^13.7.0",
     "prettier": "^3.10.1",
     "rollup-plugin-visualizer": "^7.3.0",

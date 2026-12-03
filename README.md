@@ -8,6 +8,12 @@ Built as an interview case study — every non-obvious decision is recorded in `
 
 ```bash
 npm install
+npm run dev    # starts BOTH apps: API on :8787 + web on :5173 (Ctrl+C stops both)
+```
+
+Windows alternative: `.\scripts\dev.ps1`. To run them separately:
+
+```bash
 npm run dev -w @apm/server   # API + simulator on :8787
 npm run dev -w @apm/web      # Vite dev server on :5173 (proxies /api)
 ```
@@ -26,18 +32,18 @@ docs/          ADRs, architecture notes, runbooks, case study
 
 ## Common commands
 
-| Command | Purpose |
-|---|---|
-| `npm run dev -w @apm/server` / `-w @apm/web` | Dev servers |
-| `npm run typecheck` | TypeScript across all workspaces |
-| `npm test` | Unit + integration tests (server 63, web 21+) |
-| `npm run test:e2e` | Playwright suite (9 tests, incl. axe checks) |
-| `npm run build` | Production build for all workspaces |
-| `npm run check:bundle` | Gzip bundle budget gate (main <100 KiB, chunks <30 KiB) |
-| `ANALYZE=1 npm run build -w @apm/web` | Bundle treemap → `apps/web/dist/bundle-stats.json` |
-| `node scripts/verify-scenarios.mjs` | Headless scenario smoke test |
-| `node scripts/capture-runtime-baseline.mjs` | DOM nodes / heap / long-task baseline |
-| `node scripts/profile-runtime.mjs` | React commit + longtask profiler |
+| Command                                      | Purpose                                                 |
+| -------------------------------------------- | ------------------------------------------------------- |
+| `npm run dev -w @apm/server` / `-w @apm/web` | Dev servers                                             |
+| `npm run typecheck`                          | TypeScript across all workspaces                        |
+| `npm test`                                   | Unit + integration tests (server 63, web 21+)           |
+| `npm run test:e2e`                           | Playwright suite (9 tests, incl. axe checks)            |
+| `npm run build`                              | Production build for all workspaces                     |
+| `npm run check:bundle`                       | Gzip bundle budget gate (main <100 KiB, chunks <30 KiB) |
+| `ANALYZE=1 npm run build -w @apm/web`        | Bundle treemap → `apps/web/dist/bundle-stats.json`      |
+| `node scripts/verify-scenarios.mjs`          | Headless scenario smoke test                            |
+| `node scripts/capture-runtime-baseline.mjs`  | DOM nodes / heap / long-task baseline                   |
+| `node scripts/profile-runtime.mjs`           | React commit + longtask profiler                        |
 
 ## Documentation
 

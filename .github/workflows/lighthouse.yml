@@ -1,0 +1,50 @@
+name: Lighthouse
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @apm/web
+
+      - name: Start API server
+        run: |
+          npm run dev -w @apm/server > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8787/api/health && exit 0
+            sleep 1
+          done
+          echo "server did not start" && cat server.log && exit 1
+
+      - name: Start web preview
+        run: |
+          (cd apps/web && npx vite preview --port 4173 > preview.log 2>&1 &)
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:4173 && exit 0
+            sleep 1
+          done
+          echo "preview did not start" && cat apps/web/preview.log && exit 1
+
+      - name: Run Lighthouse on /live
+        run: |
+          npx lighthouse http://localhost:4173/live \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --output=json --output=html \
+            --chrome-flags="--headless --no-sandbox" \
+            --output-path=./lighthouse-report
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: lighthouse-report*
+          retention-days: 14
