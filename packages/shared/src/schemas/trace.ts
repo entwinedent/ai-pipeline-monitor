@@ -16,6 +16,7 @@ export const stageSchema = z.object({
   startOffsetMs: z.number().check(z.nonnegative()),
   durationMs: z.number().check(z.nonnegative()),
   status: statusSchema,
+  costUsd: z.optional(z.number().check(z.nonnegative())),
   error: z.optional(z.string()),
 });
 

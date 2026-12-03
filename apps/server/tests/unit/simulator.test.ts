@@ -45,7 +45,7 @@ describe("TraceGenerator", () => {
     expect(trace.stages[0]?.name).toBe("retrieve");
   });
 
-  it("prices cost from the model token rates", () => {
+  it("prices cost from the model token rates plus stage infra fees", () => {
     const generator = createTraceGenerator({
       clock: createManualClock(0),
       seed: 7,
@@ -53,10 +53,17 @@ describe("TraceGenerator", () => {
     });
     const trace = generator.nextTrace();
     const profile = getModelProfile(trace.model);
-    const expected =
+    const tokenCost =
       trace.inputTokens * profile.inputUsdPerToken + trace.outputTokens * profile.outputUsdPerToken;
 
-    expect(trace.costUsd).toBeCloseTo(expected, 6);
+    // trace.costUsd reconciles with the sum of per-stage costs, and the
+    // generate stage carries the full token spend.
+    const stageSum = trace.stages.reduce((sum, stage) => sum + (stage.costUsd ?? 0), 0);
+    expect(trace.costUsd).toBeCloseTo(stageSum, 6);
+    const generate = trace.stages.find((stage) => stage.name === "generate");
+    if (generate) {
+      expect(generate.costUsd).toBeCloseTo(tokenCost, 6);
+    }
     expect(trace.scores.groundedness).toBeGreaterThanOrEqual(0);
     expect(trace.scores.groundedness).toBeLessThanOrEqual(1);
     expect(trace.scores.relevance).toBeGreaterThanOrEqual(0);

@@ -16,8 +16,8 @@ All wire types are Zod schemas in `packages/shared/src/schemas/` (`zod/mini`). T
   failedStage?: "retrieve" | "rerank" | "generate" | "guardrail";
   stages: Array<{
     name: Stage; startOffsetMs: number; durationMs: number;
-    status: "ok" | "error" | "timeout"; error?: string;
-  }>;
+    status: "ok" | "error" | "timeout"; costUsd?: number; error?: string;
+  }>;   // costUsd = what that stage billed; trace.costUsd = sum (ADR 0009)
   scores: { groundedness: number; relevance: number };  // 0..1
   guardrailFlagged: boolean;
   guardrailReason?: "pii" | "toxicity" | "ungrounded" | "off-topic" | "prompt-injection";
@@ -36,6 +36,7 @@ All wire types are Zod schemas in `packages/shared/src/schemas/` (`zod/mini`). T
 | `GET /api/metrics/summary`                             | Window aggregates: counts, error rate, p50/p95/p99, cost, avg scores.                                                                    |
 | `GET /api/metrics/timeseries`                          | `windowMinutes`, `bucketSeconds` → latency/error/cost/quality buckets.                                                                   |
 | `GET /api/metrics/quality`                             | Guardrail totals, reason counts, per-model breakdown, bucketed series, 10-bin score histograms.                                          |
+| `GET /api/metrics/cost`                                | Cost totals (avg/p50/p95), per-model and per-stage breakdown, error spend by status/failed stage, cost timeseries.                       |
 | `GET /api/anomalies`                                   | Detector records (open + resolved).                                                                                                      |
 | `GET /api/scenarios`, `POST /api/scenarios/:name/start | stop`                                                                                                                                    | Scenario control. |
 | `GET /api/stream`                                      | SSE: `trace`, `scenario`, `anomaly`, `heartbeat` events with monotonic IDs.                                                              |

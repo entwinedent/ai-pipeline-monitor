@@ -1,5 +1,6 @@
 import {
   apiErrorSchema,
+  costMetricsResponseSchema,
   metricsSummarySchema,
   qualityMetricsResponseSchema,
   timeseriesQuerySchema,
@@ -12,6 +13,7 @@ import { apiError } from "../utils/errors";
 import { computeMetricsSummary } from "../utils/metrics";
 import { computeTimeseries } from "../utils/timeseries";
 import { computeQualityMetrics } from "../metrics/quality";
+import { computeCostMetrics } from "../metrics/cost";
 import { validateResponse } from "../utils/validate";
 
 const metricsQuerySchema = z.object({
@@ -55,6 +57,25 @@ metricsRoutes.get("/timeseries", (c) => {
   );
 
   return c.json(validateResponse(timeseriesResponseSchema, series));
+});
+
+metricsRoutes.get("/cost", (c) => {
+  const parsed = timeseriesQuerySchema.safeParse(c.req.query());
+  if (!parsed.success) {
+    return c.json(
+      validateResponse(apiErrorSchema, apiError("invalid_query", parsed.error.message)),
+      400,
+    );
+  }
+
+  const cost = computeCostMetrics(
+    traceStore.all(),
+    parsed.data.windowMinutes,
+    parsed.data.bucketSeconds,
+    Date.now(),
+  );
+
+  return c.json(validateResponse(costMetricsResponseSchema, cost));
 });
 
 metricsRoutes.get("/quality", (c) => {

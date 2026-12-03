@@ -9,6 +9,7 @@ const LiveFeedPage = lazy(routeLoaders["/live"]);
 const TracesPage = lazy(routeLoaders["/traces"]);
 const AnomaliesPage = lazy(routeLoaders["/anomalies"]);
 const QualityPage = lazy(routeLoaders["/quality"]);
+const CostPage = lazy(routeLoaders["/cost"]);
 const SettingsPage = lazy(routeLoaders["/settings"]);
 const TraceDetailPage = lazy(() =>
   import("../../features/trace-detail").then((m) => ({ default: m.TraceDetailPage })),
@@ -31,12 +32,7 @@ export function AppRouter() {
           <Route path="live" element={<LiveFeedPage />} />
           <Route path="traces" element={<TracesPage />} />
           <Route path="traces/:traceId" element={<TraceDetailPage />} />
-          <Route
-            path="cost"
-            element={
-              <ComingSoonPage title="Cost" description="Token and dollar breakdown by model." />
-            }
-          />
+          <Route path="cost" element={<CostPage />} />
           <Route path="quality" element={<QualityPage />} />
           <Route path="anomalies" element={<AnomaliesPage />} />
           <Route path="settings" element={<SettingsPage />} />

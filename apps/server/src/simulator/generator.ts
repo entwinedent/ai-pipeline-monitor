@@ -22,6 +22,16 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
+// Rate card for non-LLM stages: fixed per-invocation infra fees. The
+// `generate` stage is the only LLM call and owns 100% of token spend;
+// retrieve/rerank/guardrail bill a small deterministic infra fee each.
+// See docs/adr/0009-cost-allocation.md.
+const STAGE_INFRA_COST_USD: Partial<Record<StageName, number>> = {
+  retrieve: 0.00002,
+  rerank: 0.00004,
+  guardrail: 0.00006,
+};
+
 const GUARDRAIL_REASON_WEIGHTS: Record<GuardrailReason, number> = {
   pii: 0.2,
   toxicity: 0.15,
@@ -74,9 +84,8 @@ export class TraceGenerator {
       20,
       model.maxOutputTokens,
     );
-    const costUsd = Number(
-      (inputTokens * model.inputUsdPerToken + outputTokens * model.outputUsdPerToken).toFixed(6),
-    );
+    const tokenCostUsd =
+      inputTokens * model.inputUsdPerToken + outputTokens * model.outputUsdPerToken;
 
     const stages: Stage[] = [];
     let offsetMs = 0;
@@ -94,11 +103,14 @@ export class TraceGenerator {
         outputTokens,
       });
       const durationMs = Math.max(1, Math.round(output.durationMs));
+      const stageCostUsd =
+        stageName === "generate" ? tokenCostUsd : (STAGE_INFRA_COST_USD[stageName] ?? 0);
       const stage: Stage = {
         name: stageName,
         startOffsetMs: Math.round(offsetMs),
         durationMs,
         status: output.status,
+        costUsd: Number(stageCostUsd.toFixed(6)),
         ...(output.error ? { error: output.error } : {}),
       };
       stages.push(stage);
@@ -142,6 +154,8 @@ export class TraceGenerator {
       this.rng() * 0xffffffff,
     ).toString(36)}`;
     this.traceCounter += 1;
+
+    const costUsd = Number(stages.reduce((sum, stage) => sum + (stage.costUsd ?? 0), 0).toFixed(6));
 
     return {
       id,

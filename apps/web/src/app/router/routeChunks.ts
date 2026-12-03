@@ -7,6 +7,7 @@ export const routeLoaders = {
   "/live": () => import("../../features/live-feed").then((m) => ({ default: m.LiveFeedPage })),
   "/traces": () => import("../../features/traces").then((m) => ({ default: m.TracesPage })),
   "/quality": () => import("../../features/quality").then((m) => ({ default: m.QualityPage })),
+  "/cost": () => import("../../features/cost").then((m) => ({ default: m.CostPage })),
   "/anomalies": () =>
     import("../../features/anomalies").then((m) => ({ default: m.AnomaliesPage })),
   "/settings": () => import("../../features/settings").then((m) => ({ default: m.SettingsPage })),

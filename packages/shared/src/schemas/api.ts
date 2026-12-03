@@ -97,6 +97,68 @@ export const qualityMetricsResponseSchema = z.object({
   histogram: qualityHistogramSchema,
 });
 
+export const costBucketSchema = z.object({
+  start: z.iso.datetime(),
+  costUsd: z.number().check(z.nonnegative()),
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  models: z.record(z.string(), z.number().check(z.nonnegative())),
+});
+
+export const costModelBreakdownSchema = z.object({
+  model: z.string(),
+  costUsd: z.number().check(z.nonnegative()),
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  sharePct: z.number().check(z.minimum(0), z.maximum(1)),
+  avgCostUsd: z.number().check(z.nonnegative()),
+  inputTokens: z.number().check(z.int(), z.nonnegative()),
+  outputTokens: z.number().check(z.int(), z.nonnegative()),
+});
+
+export const costStageBreakdownSchema = z.object({
+  stage: stageNameSchema,
+  costUsd: z.number().check(z.nonnegative()),
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  sharePct: z.number().check(z.minimum(0), z.maximum(1)),
+});
+
+export const costStatusBreakdownSchema = z.object({
+  status: statusSchema,
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  costUsd: z.number().check(z.nonnegative()),
+});
+
+export const costStageFailureSchema = z.object({
+  stage: z.nullable(stageNameSchema),
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  costUsd: z.number().check(z.nonnegative()),
+});
+
+export const costErrorBreakdownSchema = z.object({
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  costUsd: z.number().check(z.nonnegative()),
+  sharePct: z.number().check(z.minimum(0), z.maximum(1)),
+  byStatus: z.array(costStatusBreakdownSchema),
+  byFailedStage: z.array(costStageFailureSchema),
+});
+
+export const costMetricsResponseSchema = z.object({
+  windowMinutes: z.number().check(z.positive()),
+  bucketSeconds: z.number().check(z.int(), z.positive()),
+  totals: z.object({
+    traceCount: z.number().check(z.int(), z.nonnegative()),
+    totalCostUsd: z.number().check(z.nonnegative()),
+    avgCostUsd: z.number().check(z.nonnegative()),
+    p50CostUsd: z.number().check(z.nonnegative()),
+    p95CostUsd: z.number().check(z.nonnegative()),
+    flaggedCostUsd: z.number().check(z.nonnegative()),
+    flaggedCostShare: z.number().check(z.minimum(0), z.maximum(1)),
+  }),
+  models: z.array(costModelBreakdownSchema),
+  stages: z.array(costStageBreakdownSchema),
+  errors: costErrorBreakdownSchema,
+  series: z.array(costBucketSchema),
+});
+
 export const apiErrorSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -108,6 +170,7 @@ export type TraceListQuery = z.infer<typeof traceListQuerySchema>;
 export type TraceListResponse = z.infer<typeof traceListResponseSchema>;
 export type MetricsSummary = z.infer<typeof metricsSummarySchema>;
 export type QualityMetricsResponse = z.infer<typeof qualityMetricsResponseSchema>;
+export type CostMetricsResponse = z.infer<typeof costMetricsResponseSchema>;
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
 export type TraceSortBy = z.infer<typeof traceSortBySchema>;
 export type TraceSortDir = z.infer<typeof traceSortDirSchema>;
