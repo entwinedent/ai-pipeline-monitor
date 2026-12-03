@@ -1,9 +1,13 @@
+import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { SkipLink } from "../../components/a11y";
+import { scheduleIdlePrefetch } from "../router/routeChunks";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 
 export function AppLayout() {
+  useEffect(() => scheduleIdlePrefetch(), []);
+
   return (
     <>
       <SkipLink />

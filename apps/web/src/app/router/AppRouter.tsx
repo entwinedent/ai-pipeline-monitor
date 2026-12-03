@@ -2,22 +2,13 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { ComingSoonPage } from "../../components/feedback";
 import { AppLayout } from "../layout";
+import { routeLoaders } from "./routeChunks";
 
-const OverviewPage = lazy(() =>
-  import("../../features/overview").then((m) => ({ default: m.OverviewPage })),
-);
-const LiveFeedPage = lazy(() =>
-  import("../../features/live-feed").then((m) => ({ default: m.LiveFeedPage })),
-);
-const TracesPage = lazy(() =>
-  import("../../features/traces").then((m) => ({ default: m.TracesPage })),
-);
-const AnomaliesPage = lazy(() =>
-  import("../../features/anomalies").then((m) => ({ default: m.AnomaliesPage })),
-);
-const SettingsPage = lazy(() =>
-  import("../../features/settings").then((m) => ({ default: m.SettingsPage })),
-);
+const OverviewPage = lazy(routeLoaders["/"]);
+const LiveFeedPage = lazy(routeLoaders["/live"]);
+const TracesPage = lazy(routeLoaders["/traces"]);
+const AnomaliesPage = lazy(routeLoaders["/anomalies"]);
+const SettingsPage = lazy(routeLoaders["/settings"]);
 
 function RouteFallback() {
   return (

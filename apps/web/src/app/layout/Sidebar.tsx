@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { prefetchRoute } from "../router/routeChunks";
 
 const navItems = [
   { to: "/", label: "Overview", end: true },
@@ -21,7 +22,14 @@ export function Sidebar() {
       </div>
       <nav className="sidebar__nav" aria-label="Primary">
         {navItems.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.to === "/"} className="nav-link">
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === "/"}
+            className="nav-link"
+            onMouseEnter={() => prefetchRoute(item.to)}
+            onFocus={() => prefetchRoute(item.to)}
+          >
             {item.label}
           </NavLink>
         ))}
