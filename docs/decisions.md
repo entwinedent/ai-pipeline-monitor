@@ -10,15 +10,14 @@ Streaming notes: the live feed batches SSE events into 250 ms state flushes inst
 
 Testing notes: seeding the detector baseline from historical traces initially ran the full open/resolve path, which emitted dozens of false historical anomalies and left one open at startup — long enough to make the first Playwright outage test pass in under a second without exercising the scenario at all. The fix was `AnomalyDetector.prime()`, which updates baselines while suppressing anomaly emission, plus re-running the E2E until it genuinely took ~16s for the banner to appear. The lesson I wrote down: an E2E that passes suspiciously fast is a signal to check whether the precondition (here, "no open anomalies") actually held.
 
-
 Performance notes: the earlier Lighthouse score of ~51 was measured against the Vite dev server, which ships unminified React dev builds plus HMR - it was never a production number. Re-measuring `/live` against `vite preview` (production build, proxying /api to the mock server) gave performance 0.94 / FCP 208ms / LCP 208ms / TBT 99ms / CLS 0.137 / SI 327ms with a 782 KiB payload, of which 634 KiB was `/api/stream` - the server was replaying its entire 1,000-event buffer on every fresh connection (~1,009 events in the first 2s). Fixes: route-level React.lazy splitting (main chunk 426 -> 293 kB, per-route chunks 3-8 kB), fresh connections now replay only the last 50 events while resumes keep the full buffer (first-2s count dropped to ~57, SSE payload to 34 KiB), and the live table got a fixed-height scroll container after Lighthouse's layout-shift audit identified `traces-table tbody tr` as the culprit. After: performance 0.98, TBT 0ms, payload 158 KiB, CLS 0.093. CLS is still nonzero because new rows prepend at the top of the scroll container and push visible rows down; that is inherent to a newest-first live table and sits inside the 'good' threshold. A 30s DevTools performance recording for long tasks plus React Profiler commit times are still worth capturing for the runtime half of the case study.
 
 Route-prefetch notes: lazy routes initially cost ~290ms of LCP (208 -> 496ms) because the page chunk only starts downloading after the main bundle executes. I tried prefetching every route chunk eagerly at startup; that made LCP worse (~573ms) because five page modules then evaluate on the main thread before first paint. The shipped version prefetches on `requestIdleCallback` after mount and on hover/focus of sidebar links, which keeps first paint clean while making subsequent navigations chunk-free. Final `/live` numbers: performance 1.0, FCP 329ms, LCP 508ms, TBT 0ms, CLS 0.037-0.093, Speed Index 421ms, payload ~160 KiB. Lesson: prefetch aggressively for navigations, never for the critical path - measure both.
 
-
 Pages plan: next up are a Trace detail page (stage waterfall, scores, guardrail reason) and turning the placeholder Quality page into a guardrail tracker backed by `GET /api/metrics/quality`.
 
 Runtime baselines (before virtualization, captured `2026-12-03` via `scripts/capture-runtime-baseline.mjs` against the dev servers):
+
 - Traces page fully loaded (~4,100 rows after 'Load more' x81): **45,186 DOM nodes**, JS heap ~**304 MB** (`performance.memory.usedJSHeapSize`).
 - 10s scroll over the full table: **0 long tasks** (>50ms) observed - scrolling itself is cheap; the cost is the upfront render/memory, not scroll jank.
 - Live Feed after 5 min of traffic: **159 DOM nodes**, 12 rendered rows (200-trace cap not reached at ~3 traces/sec), **0 long tasks** during the soak - the 250ms batching keeps flush cost below the longtask threshold.
@@ -30,14 +29,14 @@ Pages shipped: `/traces/:id` is a real detail page - CSS-only stage waterfall (`
 
 Virtualization results (`@tanstack/react-virtual@3.14.28`, measured with `scripts/capture-runtime-baseline.mjs` against `vite preview`):
 
-| Metric | Before | After |
-|---|---|---|
+| Metric                              | Before | After          |
+| ----------------------------------- | ------ | -------------- |
 | Traces DOM nodes (all pages loaded) | 45,195 | **348** (-99%) |
-| Traces rendered rows | 4,100 | 23 |
-| JS heap after full load | 81 MB | **17 MB** |
-| 10s scroll long tasks | 0 | 0 |
-| Live Feed DOM nodes (5 min) | 1,860 | **250** |
-| Live Feed rendered rows | 200 | 21 |
+| Traces rendered rows                | 4,100  | 23             |
+| JS heap after full load             | 81 MB  | **17 MB**      |
+| 10s scroll long tasks               | 0      | 0              |
+| Live Feed DOM nodes (5 min)         | 1,860  | **250**        |
+| Live Feed rendered rows             | 200    | 21             |
 
 Implementation notes: both tables are now div-based virtual lists with explicit `role=table`/`row`/`cell`/`columnheader`, `aria-rowcount` and `aria-rowindex`, and a sticky header. The Traces table keeps a visible 'Load more' button and also fetches the next page when the scroller nears the bottom. The Live Feed uses absolutely positioned rows in the fixed-height scroller; when the user has scrolled down, prepends shift `scrollTop` by the inserted height so the viewport doesn't jump, and a 'N new - jump to latest' pill accumulates arrivals instead. This should also eliminate the residual ~0.09 CLS from row prepends since rows no longer reflow - worth re-running Lighthouse to confirm.
 CLS follow-up: Lighthouse on `/live` after virtualization reports **CLS 0.0002** (was 0.037-0.137 across runs) - the absolutely positioned rows eliminated the prepend reflow entirely. Performance score stayed 1.0; LCP remains noisy (496-584ms) because the LCP element is stream-fed text.
@@ -47,3 +46,5 @@ Bundle budget (Step 5): replaced **recharts** (~394 kB raw / ~118 kB gzip across
 Runtime profiling (Step 6): added `<RenderProfiler>` (React `<Profiler>` -> `window.__reactCommits`) around the Live Feed and Traces tables, `memo`'d `LiveFeedRow`/`TraceRow` with primitive props, and `useCallback`'d sort/end-reached handlers. `scripts/profile-runtime.mjs` measures commit durations + longtasks. Dev-mode results: Live Feed 45s under traffic = 349 commits, avg 2.8ms, p95 8ms, max 12.1ms, **0 long tasks**; Traces sorting = 10 commits, avg 8.3ms, max 15.1ms, 0 long tasks. Note: React strips Profiler callbacks from production builds (`react-dom-client.production.js` has no `onRender`), so commit numbers are dev-mode; the production signal remains the longtask observer, which is 0 in both steady streaming and full-table sorting.
 
 Tests (Step 7): +7 web unit/component tests (`backTarget` util extracted + tested, `TraceDetailPage` loading/404/error via msw+RTL, `QualityPage` zero-flag-rate state). E2E now 9 tests incl. live-feed->detail->back, quality->view-all-flagged->filtered-traces->back-with-filter, and axe-core WCAG 2 A/AA checks on both new pages - which caught a real bug: success badge text was 3.78:1 contrast, fixed by blending badge text 30% toward `--color-text` in both themes.
+
+Testing/a11y (Module 5): expanded to 47 web + 63 server unit tests and 24 Playwright e2e tests. Component coverage added for FilterBar (which caught a real Clear-button debounce bug), sortable headers/aria-sort, ConnectionBadge, ScenarioControlPanel (asserts the per-second countdown is NOT inside any live region), useTraceStream, and MiniChart - whose niceStep/yDomain/ticks math was extracted to chartMath.ts for direct unit tests since it replaced recharts. E2E additions: URL-backed filtering (status/model/minLatency), sort persistence across reload, reconnect via context.setOffline AND a server-side abort hook (POST /api/test/abort-streams, registered only when NODE_ENV=test or APM_TEST_HOOKS=1 - verified it 404s in normal dev), a keyboard-only Live Feed -> trace -> back journey, axe on every route x light+dark (fails on serious/critical), 320px reflow, forced-colors, and reduced-motion. SPA a11y gap fixed: route changes now set document.title and move focus to the page h1 (lazy-chunk-aware retry, skipped on initial load so the skip link keeps first tab stop); critical anomaly banners use role=alert. MiniChart gained a 'View as table' toggle (aria-pressed) rendering a real table as the SR fallback. Coverage: vitest --coverage per workspace with thresholds - server+shared 90.3% lines/83.2% branches vs 70% floor; web 45.5%/32.9% with the floor set just under measured values since UI is covered by e2e+axe. Real bugs found by the new checks: grid blowout at 320px (min-width:0 on grid children) and reason-row overflow at narrow widths. Honest gap documented in docs/case-study/accessibility.md: automated axe+keyboard pass done; a hands-on NVDA walkthrough is still recommended.

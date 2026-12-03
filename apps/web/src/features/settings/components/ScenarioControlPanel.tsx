@@ -86,7 +86,9 @@ export function ScenarioControlPanel() {
             {(active.data?.scenarios ?? []).map((scenario) => (
               <div className="row" key={scenario.name}>
                 <Badge tone="warning">{scenario.name}</Badge>
-                <span className="mono">{formatDuration(remainingMs(scenario.startedAt, scenario.durationMs, now))} left</span>
+                <span className="mono">
+                  {formatDuration(remainingMs(scenario.startedAt, scenario.durationMs, now))} left
+                </span>
               </div>
             ))}
           </div>
@@ -96,12 +98,20 @@ export function ScenarioControlPanel() {
 
         {error ? <p className="muted">Scenario request failed: {error.message}</p> : null}
 
-        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(16rem, 1fr))" }}>
+        <div
+          className="grid"
+          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(16rem, 100%), 1fr))" }}
+        >
           {SCENARIOS.map((name) => {
             const meta = SCENARIO_UI[name];
             const isActive = activeByName.has(name);
             return (
-              <div className="card" key={name} style={{ boxShadow: "none" }} data-testid={`scenario-${name}`}>
+              <div
+                className="card"
+                key={name}
+                style={{ boxShadow: "none" }}
+                data-testid={`scenario-${name}`}
+              >
                 <div className="stack">
                   <div className="row" style={{ justifyContent: "space-between" }}>
                     <strong>{meta.label}</strong>

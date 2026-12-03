@@ -1,5 +1,6 @@
 import { streamSSE } from "hono/streaming";
 import { Hono, type Context } from "hono";
+import { env } from "../config/env";
 import { streamHub, type SequencedStreamEvent, type StreamHub as StreamHubType } from "../stream";
 
 const MAX_CLIENT_QUEUE = 500;
@@ -24,6 +25,7 @@ function parseLastEventId(value: string | undefined): number {
 
 export function createStreamRoutes(hub: StreamHubType = streamHub) {
   const routes = new Hono();
+  const openStreams = new Set<() => void>();
 
   routes.get("/stream", (c) => {
     applyCors(c);
@@ -34,88 +36,106 @@ export function createStreamRoutes(hub: StreamHubType = streamHub) {
         c.req.header("Last-Event-ID") ?? c.req.query("lastEventId"),
       );
       const throughId = hub.latestId();
-    const queue: SequencedStreamEvent[] = [];
-    let pumping = false;
-    let overflow = false;
+      const queue: SequencedStreamEvent[] = [];
+      let pumping = false;
+      let overflow = false;
 
-    const isFinished = () => overflow || stream.closed || stream.aborted;
-
-    const writeItem = async (item: SequencedStreamEvent) => {
-      await stream.writeSSE({
-        event: item.event.type,
-        id: String(item.id),
-        data: JSON.stringify(item.event),
-      });
-    };
-
-    const pump = async () => {
-      if (pumping) {
-        return;
-      }
-      pumping = true;
-      try {
-        while (queue.length > 0 && !isFinished()) {
-          await writeItem(queue.shift()!);
+      const isFinished = () => overflow || stream.closed || stream.aborted;
+      const closeStream = () => {
+        if (!stream.closed && !stream.aborted) {
+          stream.abort();
         }
-      } finally {
-        pumping = false;
-        if (queue.length > 0 && !isFinished()) {
-          void pump();
-        }
-      }
-    };
+      };
+      openStreams.add(closeStream);
 
-    const unsubscribe = hub.subscribe((item) => {
-      if (isFinished()) {
-        return;
-      }
-      queue.push(item);
-      if (queue.length > MAX_CLIENT_QUEUE) {
-        overflow = true;
-        stream.abort();
-        return;
-      }
-      void pump();
-    });
+      const writeItem = async (item: SequencedStreamEvent) => {
+        await stream.writeSSE({
+          event: item.event.type,
+          id: String(item.id),
+          data: JSON.stringify(item.event),
+        });
+      };
 
-    await stream.write(`retry: ${RETRY_MS}\n\n`);
-    await stream.writeSSE({
-      event: "boot",
-      data: JSON.stringify({ bootId: hub.bootId }),
-    });
-
-    const missedAll = hub.eventsBetween(lastEventId, throughId);
-    const missed =
-      lastEventId === 0 ? missedAll.slice(-FRESH_REPLAY_LIMIT) : missedAll;
-    for (const item of missed) {
-      if (isFinished()) {
-        break;
-      }
-      await writeItem(item);
-    }
-
-    if (!isFinished()) {
-      const heartbeat = setInterval(() => {
-        if (stream.closed || stream.aborted || overflow) {
+      const pump = async () => {
+        if (pumping) {
           return;
         }
-        void stream.writeSSE({
-          event: "heartbeat",
-          data: JSON.stringify({ type: "heartbeat", at: new Date().toISOString() }),
-        });
-      }, HEARTBEAT_MS);
+        pumping = true;
+        try {
+          while (queue.length > 0 && !isFinished()) {
+            await writeItem(queue.shift()!);
+          }
+        } finally {
+          pumping = false;
+          if (queue.length > 0 && !isFinished()) {
+            void pump();
+          }
+        }
+      };
 
-      if (!stream.aborted && !stream.closed) {
-        await new Promise<void>((resolve) => {
-          stream.onAbort(() => resolve());
-        });
+      const unsubscribe = hub.subscribe((item) => {
+        if (isFinished()) {
+          return;
+        }
+        queue.push(item);
+        if (queue.length > MAX_CLIENT_QUEUE) {
+          overflow = true;
+          stream.abort();
+          return;
+        }
+        void pump();
+      });
+
+      await stream.write(`retry: ${RETRY_MS}\n\n`);
+      await stream.writeSSE({
+        event: "boot",
+        data: JSON.stringify({ bootId: hub.bootId }),
+      });
+
+      const missedAll = hub.eventsBetween(lastEventId, throughId);
+      const missed = lastEventId === 0 ? missedAll.slice(-FRESH_REPLAY_LIMIT) : missedAll;
+      for (const item of missed) {
+        if (isFinished()) {
+          break;
+        }
+        await writeItem(item);
       }
-      clearInterval(heartbeat);
-    }
 
-    unsubscribe();
+      if (!isFinished()) {
+        const heartbeat = setInterval(() => {
+          if (stream.closed || stream.aborted || overflow) {
+            return;
+          }
+          void stream.writeSSE({
+            event: "heartbeat",
+            data: JSON.stringify({ type: "heartbeat", at: new Date().toISOString() }),
+          });
+        }, HEARTBEAT_MS);
+
+        if (!stream.aborted && !stream.closed) {
+          await new Promise<void>((resolve) => {
+            stream.onAbort(() => resolve());
+          });
+        }
+        clearInterval(heartbeat);
+      }
+
+      unsubscribe();
+      openStreams.delete(closeStream);
     });
   });
+
+  // Test-only hook: lets e2e tests force-close every open SSE connection to
+  // exercise client reconnect/replay. Never registered outside test mode.
+  if (env.NODE_ENV === "test" || process.env.APM_TEST_HOOKS === "1") {
+    routes.post("/test/abort-streams", (c) => {
+      const count = openStreams.size;
+      for (const close of [...openStreams]) {
+        close();
+      }
+      return c.json({ aborted: count });
+    });
+  }
 
   return routes;
 }

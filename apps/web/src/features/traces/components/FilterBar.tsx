@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MODEL_IDS } from "@apm/shared";
 import { Button } from "../../../components/ui";
@@ -13,12 +13,17 @@ export function FilterBar() {
   const minLatencyParam = searchParams.get("minLatencyMs") ?? "";
   const [latencyInput, setLatencyInput] = useState(minLatencyParam);
   const debouncedLatency = useDebounce(latencyInput, 300);
+  const skipLatencySync = useRef(false);
 
   useEffect(() => {
     setLatencyInput(minLatencyParam);
   }, [minLatencyParam]);
 
   useEffect(() => {
+    if (skipLatencySync.current) {
+      skipLatencySync.current = false;
+      return;
+    }
     const trimmed = debouncedLatency.trim();
     if (trimmed === minLatencyParam) return;
 
@@ -83,7 +88,14 @@ export function FilterBar() {
       </label>
 
       {hasFilters ? (
-        <Button variant="ghost" onClick={() => setSearchParams({}, { replace: true })}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            skipLatencySync.current = true;
+            setLatencyInput("");
+            setSearchParams({}, { replace: true });
+          }}
+        >
           Clear
         </Button>
       ) : null}

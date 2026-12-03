@@ -57,6 +57,20 @@ function defaultVisibility(): VisibilityLike {
   };
 }
 
+function subscribeOnlineStatus(handler: (online: boolean) => void): () => void {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+  const onOffline = () => handler(false);
+  const onOnline = () => handler(true);
+  window.addEventListener("offline", onOffline);
+  window.addEventListener("online", onOnline);
+  return () => {
+    window.removeEventListener("offline", onOffline);
+    window.removeEventListener("online", onOnline);
+  };
+}
+
 function defaultCreateEventSource(url: string): EventSourceLike {
   return new EventSource(url) as unknown as EventSourceLike;
 }
@@ -92,6 +106,7 @@ export class TraceStreamClient {
   private flushTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private unsubscribeVisibility: (() => void) | null = null;
+  private unsubscribeOnlineStatus: (() => void) | null = null;
   private attempt = 0;
   private everOpened = false;
   private started = false;
@@ -137,6 +152,7 @@ export class TraceStreamClient {
     }
     this.started = true;
     this.unsubscribeVisibility = this.options.visibility.subscribe(this.onVisibilityChange);
+    this.unsubscribeOnlineStatus = subscribeOnlineStatus(this.handleOnlineStatus);
     this.flushTimer = setInterval(() => this.flush(), this.options.batchMs);
     this.connect();
   }
@@ -146,6 +162,8 @@ export class TraceStreamClient {
     this.started = false;
     this.unsubscribeVisibility?.();
     this.unsubscribeVisibility = null;
+    this.unsubscribeOnlineStatus?.();
+    this.unsubscribeOnlineStatus = null;
     if (this.flushTimer !== null) {
       clearInterval(this.flushTimer);
       this.flushTimer = null;
@@ -193,6 +211,27 @@ export class TraceStreamClient {
     }
   }
 
+  // An open SSE socket produces no error event when the OS drops connectivity,
+  // so the browser's online/offline events drive the "offline" status. On
+  // "online" we reconnect immediately instead of waiting out backoff.
+  private handleOnlineStatus = (online: boolean): void => {
+    if (this.destroyed || this.hiddenClosed) {
+      return;
+    }
+    if (!online) {
+      this.closeSource();
+      if (this.reconnectTimer !== null) {
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = null;
+      }
+      this.setStatus("offline");
+      return;
+    }
+    if (this.state.status === "offline") {
+      this.connect();
+    }
+  };
+
   private handleError(source: EventSourceLike): void {
     if (source !== this.eventSource || this.destroyed || this.hiddenClosed) {
       return;
@@ -212,7 +251,10 @@ export class TraceStreamClient {
     }
     this.attempt += 1;
     const exponential = this.options.reconnectBaseMs * 2 ** Math.min(this.attempt - 1, 30);
-    const delay = Math.min(this.options.reconnectMaxMs, exponential * (0.5 + this.options.random()));
+    const delay = Math.min(
+      this.options.reconnectMaxMs,
+      exponential * (0.5 + this.options.random()),
+    );
     this.setStatus("reconnecting");
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;

@@ -97,8 +97,7 @@ export function OverviewPage() {
           <span>
             {activeScenarios
               .map(
-                (scenario) =>
-                  `${scenario.name} (${Math.ceil(scenario.remainingMs / 1000)}s left)`,
+                (scenario) => `${scenario.name} (${Math.ceil(scenario.remainingMs / 1000)}s left)`,
               )
               .join(", ")}
           </span>
@@ -106,7 +105,12 @@ export function OverviewPage() {
       ) : null}
 
       {openAnomalies.length > 0 ? (
-        <div className="banner banner--danger" role="status">
+        <div
+          className="banner banner--danger"
+          role={
+            openAnomalies.some((anomaly) => anomaly.severity === "critical") ? "alert" : "status"
+          }
+        >
           <Badge tone="danger">Anomaly</Badge>
           <span>
             {openAnomalies

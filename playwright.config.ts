@@ -14,6 +14,7 @@ export default defineConfig({
       url: "http://localhost:8787/api/health",
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+      env: { APM_TEST_HOOKS: "1" },
     },
     {
       command: "npm run dev -w @apm/web",

@@ -143,8 +143,17 @@ body {
   gap: var(--space-4);
 }
 
+/* Grid/flex items default to min-width:auto, which lets wide tables/charts
+   blow out the track on narrow viewports. Let them shrink so inner scroll
+   regions work. */
+.grid > *,
+.page > *,
+.stack > * {
+  min-width: 0;
+}
+
 .grid--kpis {
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
 }
 
 .card {
@@ -469,7 +478,7 @@ body {
 }
 
 .overview-charts {
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
 }
 
 .overview-chart {
@@ -690,6 +699,22 @@ body {
   white-space: nowrap;
 }
 
+@media (max-width: 40rem) {
+  .reason-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .reason-row__bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .reason-row__value {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 .histogram {
   position: relative;
   display: flex;
@@ -756,14 +781,13 @@ body {
 }
 
 .vtable--traces {
-  --vcols: minmax(9rem, 1.3fr) minmax(5.5rem, 0.7fr) minmax(5rem, 0.6fr)
-    minmax(5rem, 0.6fr) minmax(7rem, 0.9fr) minmax(4.5rem, 0.6fr)
-    minmax(5.5rem, 0.8fr) minmax(5.5rem, 0.8fr);
+  --vcols: minmax(9rem, 1.3fr) minmax(5.5rem, 0.7fr) minmax(5rem, 0.6fr) minmax(5rem, 0.6fr)
+    minmax(7rem, 0.9fr) minmax(4.5rem, 0.6fr) minmax(5.5rem, 0.8fr) minmax(5.5rem, 0.8fr);
 }
 
 .vtable--live {
-  --vcols: minmax(9rem, 1.4fr) minmax(5.5rem, 0.8fr) minmax(5rem, 0.7fr)
-    minmax(5rem, 0.7fr) minmax(5rem, 0.7fr) minmax(6rem, 0.9fr);
+  --vcols: minmax(9rem, 1.4fr) minmax(5.5rem, 0.8fr) minmax(5rem, 0.7fr) minmax(5rem, 0.7fr)
+    minmax(5rem, 0.7fr) minmax(6rem, 0.9fr);
 }
 
 .vtable__head,
@@ -865,4 +889,51 @@ body {
   height: 0.6rem;
   border-radius: 2px;
   display: inline-block;
+}
+
+.chart-toggle {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.chart-toggle:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
+.chart-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.chart-toggle[aria-pressed="true"] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .badge {
+    border: 1px solid CanvasText;
+  }
+
+  .live-new-badge {
+    border: 1px solid CanvasText;
+  }
 }
