@@ -15,6 +15,7 @@
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test",
+    "verify:scenarios": "node scripts/verify-scenarios.mjs",
     "format": "prettier --write ."
   },
   "devDependencies": {
