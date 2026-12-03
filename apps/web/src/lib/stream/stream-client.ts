@@ -119,7 +119,8 @@ export class TraceStreamClient {
   };
 
   start(): void {
-    if (this.started || this.destroyed) {
+    this.destroyed = false;
+    if (this.started) {
       return;
     }
     this.started = true;

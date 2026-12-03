@@ -189,6 +189,21 @@ describe("createStreamClient", () => {
     client.destroy();
   });
 
+  it("restarts after destroy, as StrictMode remounts require", () => {
+    const { client } = makeClient();
+    client.start();
+    latestSource().open();
+    client.destroy();
+
+    client.start();
+    const second = latestSource();
+    expect(FakeEventSource.instances.length).toBeGreaterThanOrEqual(2);
+    second.open();
+    expect(client.getState().status).toBe("live");
+
+    client.destroy();
+  });
+
   it("closes when hidden and resumes with lastEventId", () => {
     const { client, visibility } = makeClient();
     client.start();
