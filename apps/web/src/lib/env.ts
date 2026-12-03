@@ -1,8 +1,8 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 
 const envSchema = z.object({
-  MODE: z.enum(["development", "production", "test"]).default("development"),
-  VITE_API_BASE_URL: z.string().min(1).default("/api"),
+  MODE: z.prefault(z.enum(["development", "production", "test"]), "development"),
+  VITE_API_BASE_URL: z.prefault(z.string().check(z.minLength(1)), "/api"),
 });
 
 const parsed = envSchema.parse(import.meta.env);

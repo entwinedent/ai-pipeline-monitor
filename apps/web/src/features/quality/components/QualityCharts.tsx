@@ -1,20 +1,13 @@
 import { useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import type { QualityMetricsResponse } from "@apm/shared";
+import { MiniChart } from "../../../components/charts";
 import { Button, Card } from "../../../components/ui";
 import { formatDateTime } from "../../../lib/format";
 
 type QualityBucket = QualityMetricsResponse["series"][number];
 
 const TABLE_ROWS = 60;
+const DANGER = "#b91c1c";
 
 function timeLabel(value: string): string {
   return new Date(value).toLocaleTimeString([], {
@@ -105,20 +98,15 @@ export default function QualityCharts({
       ) : (
         <Card>
           <div className="card__title">Guardrail triggers over time</div>
-          <div className="overview-chart" role="img" aria-label="Guardrail triggers per bucket">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="start" tickFormatter={timeLabel} minTickGap={24} />
-                <YAxis allowDecimals={false} width={40} />
-                <Tooltip
-                  labelFormatter={(label) => formatDateTime(String(label))}
-                  formatter={(value) => Number(value)}
-                />
-                <Bar dataKey="flaggedCount" fill="var(--color-danger)" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <MiniChart
+            data={series}
+            xKey="start"
+            type="bar"
+            series={[{ key: "flaggedCount", label: "Flagged", color: DANGER }]}
+            formatX={timeLabel}
+            formatY={(value) => String(Math.round(value))}
+            ariaLabel="Guardrail triggers per bucket"
+          />
         </Card>
       )}
     </div>

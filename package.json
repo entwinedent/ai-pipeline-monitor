@@ -16,12 +16,15 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "playwright test",
     "verify:scenarios": "node scripts/verify-scenarios.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "check:bundle": "tsx scripts/check-bundle-size.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "lighthouse": "^13.7.0",
     "prettier": "^3.10.1",
+    "rollup-plugin-visualizer": "^7.3.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
 }

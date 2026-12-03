@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import { STAGE_NAMES } from "../constants/stages";
 
 export const stageNameSchema = z.enum(STAGE_NAMES);
@@ -13,30 +13,30 @@ export const guardrailReasonSchema = z.enum([
 
 export const stageSchema = z.object({
   name: stageNameSchema,
-  startOffsetMs: z.number().nonnegative(),
-  durationMs: z.number().nonnegative(),
+  startOffsetMs: z.number().check(z.nonnegative()),
+  durationMs: z.number().check(z.nonnegative()),
   status: statusSchema,
-  error: z.string().optional(),
+  error: z.optional(z.string()),
 });
 
 export const traceSchema = z.object({
   id: z.string(),
-  createdAt: z.string().datetime(),
+  createdAt: z.iso.datetime(),
   model: z.string(),
-  inputTokens: z.number().int().nonnegative(),
-  outputTokens: z.number().int().nonnegative(),
-  costUsd: z.number().nonnegative(),
-  totalLatencyMs: z.number().nonnegative(),
+  inputTokens: z.number().check(z.int(), z.nonnegative()),
+  outputTokens: z.number().check(z.int(), z.nonnegative()),
+  costUsd: z.number().check(z.nonnegative()),
+  totalLatencyMs: z.number().check(z.nonnegative()),
   status: statusSchema,
-  failedStage: stageNameSchema.optional(),
+  failedStage: z.optional(stageNameSchema),
   stages: z.array(stageSchema),
   scores: z.object({
-    groundedness: z.number().min(0).max(1),
-    relevance: z.number().min(0).max(1),
+    groundedness: z.number().check(z.minimum(0), z.maximum(1)),
+    relevance: z.number().check(z.minimum(0), z.maximum(1)),
   }),
   guardrailFlagged: z.boolean(),
-  guardrailReason: guardrailReasonSchema.optional(),
-  feedback: z.enum(["up", "down"]).optional(),
+  guardrailReason: z.optional(guardrailReasonSchema),
+  feedback: z.optional(z.enum(["up", "down"])),
 });
 
 export type Stage = z.infer<typeof stageSchema>;

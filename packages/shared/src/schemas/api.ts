@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import { guardrailReasonSchema, statusSchema, stageNameSchema, traceSchema } from "./trace";
 
 export const traceSortBySchema = z.enum([
@@ -15,79 +15,85 @@ export const traceSortBySchema = z.enum([
 export const traceSortDirSchema = z.enum(["asc", "desc"]);
 
 export const traceListQuerySchema = z.object({
-  status: statusSchema.optional(),
-  model: z.string().optional(),
-  failedStage: stageNameSchema.optional(),
-  minLatencyMs: z.coerce.number().nonnegative().optional(),
-  guardrailFlagged: z
-    .enum(["true", "false"])
-    .transform((value) => value === "true")
-    .optional(),
-  guardrailReason: guardrailReasonSchema.optional(),
-  from: z.string().datetime().optional(),
-  to: z.string().datetime().optional(),
-  sortBy: traceSortBySchema.default("time"),
-  sortDir: traceSortDirSchema.default("desc"),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
-  cursor: z.string().optional(),
+  status: z.optional(statusSchema),
+  model: z.optional(z.string()),
+  failedStage: z.optional(stageNameSchema),
+  minLatencyMs: z.optional(z.coerce.number().check(z.nonnegative())),
+  guardrailFlagged: z.optional(
+    z.pipe(z.enum(["true", "false"]), z.transform((value) => value === "true")),
+  ),
+  guardrailReason: z.optional(guardrailReasonSchema),
+  from: z.optional(z.iso.datetime()),
+  to: z.optional(z.iso.datetime()),
+  sortBy: z.prefault(traceSortBySchema, "time"),
+  sortDir: z.prefault(traceSortDirSchema, "desc"),
+  limit: z.prefault(
+    z.coerce.number().check(z.int(), z.minimum(1), z.maximum(200)),
+    50,
+  ),
+  cursor: z.optional(z.string()),
 });
 
 export const traceListResponseSchema = z.object({
   items: z.array(traceSchema),
-  nextCursor: z.string().nullable(),
-  total: z.number().int().nonnegative(),
+  nextCursor: z.nullable(z.string()),
+  total: z.number().check(z.int(), z.nonnegative()),
 });
 
 export const metricsSummarySchema = z.object({
-  windowMinutes: z.number().positive(),
-  traceCount: z.number().int().nonnegative(),
-  errorRate: z.number().min(0).max(1),
-  p50LatencyMs: z.number().nonnegative(),
-  p95LatencyMs: z.number().nonnegative(),
-  p99LatencyMs: z.number().nonnegative(),
-  totalCostUsd: z.number().nonnegative(),
-  avgGroundedness: z.number().min(0).max(1),
-  avgRelevance: z.number().min(0).max(1),
+  windowMinutes: z.number().check(z.positive()),
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  errorRate: z.number().check(z.minimum(0), z.maximum(1)),
+  p50LatencyMs: z.number().check(z.nonnegative()),
+  p95LatencyMs: z.number().check(z.nonnegative()),
+  p99LatencyMs: z.number().check(z.nonnegative()),
+  totalCostUsd: z.number().check(z.nonnegative()),
+  avgGroundedness: z.number().check(z.minimum(0), z.maximum(1)),
+  avgRelevance: z.number().check(z.minimum(0), z.maximum(1)),
 });
 
 export const qualityTotalsSchema = z.object({
-  traceCount: z.number().int().nonnegative(),
-  flaggedCount: z.number().int().nonnegative(),
-  flagRate: z.number().min(0).max(1),
-  thumbsDownCount: z.number().int().nonnegative(),
-  lowQualityCount: z.number().int().nonnegative(),
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  flaggedCount: z.number().check(z.int(), z.nonnegative()),
+  flagRate: z.number().check(z.minimum(0), z.maximum(1)),
+  thumbsDownCount: z.number().check(z.int(), z.nonnegative()),
+  lowQualityCount: z.number().check(z.int(), z.nonnegative()),
 });
 
 export const qualityReasonCountSchema = z.object({
   reason: guardrailReasonSchema,
-  count: z.number().int().nonnegative(),
+  count: z.number().check(z.int(), z.nonnegative()),
 });
 
 export const qualityModelBreakdownSchema = z.object({
   model: z.string(),
-  traces: z.number().int().nonnegative(),
-  flagRate: z.number().min(0).max(1),
-  avgGroundedness: z.number().min(0).max(1),
-  avgRelevance: z.number().min(0).max(1),
+  traces: z.number().check(z.int(), z.nonnegative()),
+  flagRate: z.number().check(z.minimum(0), z.maximum(1)),
+  avgGroundedness: z.number().check(z.minimum(0), z.maximum(1)),
+  avgRelevance: z.number().check(z.minimum(0), z.maximum(1)),
 });
 
 export const qualityBucketSchema = z.object({
-  start: z.string().datetime(),
-  traceCount: z.number().int().nonnegative(),
-  flaggedCount: z.number().int().nonnegative(),
-  flagRate: z.number().min(0).max(1),
-  avgGroundedness: z.number().min(0).max(1),
-  avgRelevance: z.number().min(0).max(1),
+  start: z.iso.datetime(),
+  traceCount: z.number().check(z.int(), z.nonnegative()),
+  flaggedCount: z.number().check(z.int(), z.nonnegative()),
+  flagRate: z.number().check(z.minimum(0), z.maximum(1)),
+  avgGroundedness: z.number().check(z.minimum(0), z.maximum(1)),
+  avgRelevance: z.number().check(z.minimum(0), z.maximum(1)),
 });
 
 export const qualityHistogramSchema = z.object({
-  groundedness: z.array(z.number().int().nonnegative()).length(10),
-  relevance: z.array(z.number().int().nonnegative()).length(10),
+  groundedness: z
+    .array(z.number().check(z.int(), z.nonnegative()))
+    .check(z.length(10)),
+  relevance: z
+    .array(z.number().check(z.int(), z.nonnegative()))
+    .check(z.length(10)),
 });
 
 export const qualityMetricsResponseSchema = z.object({
-  windowMinutes: z.number().positive(),
-  bucketSeconds: z.number().int().positive(),
+  windowMinutes: z.number().check(z.positive()),
+  bucketSeconds: z.number().check(z.int(), z.positive()),
   totals: qualityTotalsSchema,
   reasons: z.array(qualityReasonCountSchema),
   models: z.array(qualityModelBreakdownSchema),

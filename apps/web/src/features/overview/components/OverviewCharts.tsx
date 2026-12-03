@@ -1,15 +1,6 @@
 import { useState } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import type { TimeseriesBucket } from "@apm/shared";
+import { MiniChart } from "../../../components/charts";
 import { Button, Card } from "../../../components/ui";
 import {
   formatCost,
@@ -22,6 +13,8 @@ const P95_THRESHOLD_MS = 2_000;
 const ERROR_THRESHOLD = 0.05;
 const TWO_MINUTE_BUCKETS = 24;
 const TABLE_ROWS = 60;
+const ACCENT = "#4f46e5";
+const DANGER = "#b91c1c";
 
 function timeLabel(value: string): string {
   return new Date(value).toLocaleTimeString([], {
@@ -108,65 +101,42 @@ export default function OverviewCharts({ series }: { series: TimeseriesBucket[] 
         <div className="grid overview-charts">
           <Card>
             <div className="card__title">p95 latency</div>
-            <div className="overview-chart" role="img" aria-label="p95 latency over time">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="start" tickFormatter={timeLabel} minTickGap={24} />
-                  <YAxis tickFormatter={(value: number) => formatDuration(value)} width={64} />
-                  <Tooltip
-                    labelFormatter={(label) => formatDateTime(String(label))}
-                    formatter={(value) => formatDuration(Number(value))}
-                  />
-                  <ReferenceLine
-                    y={P95_THRESHOLD_MS}
-                    stroke="var(--color-danger)"
-                    strokeDasharray="4 4"
-                    label={{ value: "p95 threshold", position: "insideTopRight", fontSize: 12 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="p95LatencyMs"
-                    stroke="var(--color-accent)"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <MiniChart
+              data={series}
+              xKey="start"
+              type="line"
+              series={[{ key: "p95LatencyMs", label: "p95 latency", color: ACCENT }]}
+              thresholds={[
+                {
+                  value: P95_THRESHOLD_MS,
+                  label: "p95 threshold",
+                  color: DANGER,
+                },
+              ]}
+              formatX={timeLabel}
+              formatY={formatDuration}
+              ariaLabel="p95 latency over time"
+            />
           </Card>
           <Card>
             <div className="card__title">Error rate</div>
-            <div className="overview-chart" role="img" aria-label="error rate over time">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="start" tickFormatter={timeLabel} minTickGap={24} />
-                  <YAxis
-                    tickFormatter={(value: number) => formatPercent(value)}
-                    width={56}
-                    domain={[0, 1]}
-                  />
-                  <Tooltip
-                    labelFormatter={(label) => formatDateTime(String(label))}
-                    formatter={(value) => formatPercent(Number(value))}
-                  />
-                  <ReferenceLine
-                    y={ERROR_THRESHOLD}
-                    stroke="var(--color-danger)"
-                    strokeDasharray="4 4"
-                    label={{ value: "5% threshold", position: "insideTopRight", fontSize: 12 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="errorRate"
-                    stroke="var(--color-danger)"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <MiniChart
+              data={series}
+              xKey="start"
+              type="line"
+              series={[{ key: "errorRate", label: "Error rate", color: DANGER }]}
+              yDomain={[0, 1]}
+              thresholds={[
+                {
+                  value: ERROR_THRESHOLD,
+                  label: "5% threshold",
+                  color: DANGER,
+                },
+              ]}
+              formatX={timeLabel}
+              formatY={formatPercent}
+              ariaLabel="error rate over time"
+            />
           </Card>
         </div>
       )}
