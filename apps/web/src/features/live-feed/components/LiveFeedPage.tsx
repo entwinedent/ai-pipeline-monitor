@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../components/ui";
 import { EmptyState } from "../../../components/feedback";
 import { useNetworkSnapshot, useTraceStream } from "../../../hooks";
+import { RenderProfiler } from "../../../lib/render-profiler";
 import type { TraceStreamStatus } from "../../../lib/stream";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { LiveFeedTable } from "./LiveFeedTable";
@@ -113,7 +114,9 @@ export function LiveFeedPage() {
       {visibleTraces.length === 0 ? (
         <EmptyState title={empty.title} description={empty.description} />
       ) : (
-        <LiveFeedTable traces={visibleTraces} highlightIds={highlightIds} />
+        <RenderProfiler id="live-feed-table">
+          <LiveFeedTable traces={visibleTraces} highlightIds={highlightIds} />
+        </RenderProfiler>
       )}
     </section>
   );

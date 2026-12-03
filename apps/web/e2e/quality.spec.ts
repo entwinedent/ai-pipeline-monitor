@@ -49,3 +49,26 @@ test("quality page shows KPIs, reason breakdown, and reacts to quality-drop", as
     page.getByRole("link", { name: /View all flagged/ }),
   ).toBeVisible();
 });
+
+test("view all flagged navigates to the filtered traces page", async ({ page }) => {
+  await page.goto("/quality");
+  await expect(page.getByRole("heading", { name: "Quality" })).toBeVisible();
+
+  // Flagged traces accumulate under normal traffic; give the query time.
+  const link = page.getByRole("link", { name: /View all flagged/ });
+  await expect(link).toBeVisible({ timeout: 60_000 });
+  await link.click();
+
+  await expect(page).toHaveURL(/guardrailFlagged=true/);
+  await expect(
+    page.locator('.vtable--traces [role="row"][aria-rowindex]').first(),
+  ).toBeVisible({ timeout: 15_000 });
+  // Back from a row preserves the flagged filter in the URL state.
+  await page
+    .locator('.vtable--traces [role="row"][aria-rowindex] a.table-link')
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/traces\/.+/);
+  await page.getByRole("link", { name: /Back to traces/ }).click();
+  await expect(page).toHaveURL(/guardrailFlagged=true/);
+});

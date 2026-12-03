@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   guardrailReasonSchema,
@@ -10,6 +10,7 @@ import {
 import { Button } from "../../../components/ui";
 import { EmptyState, ErrorState } from "../../../components/feedback";
 import { useTraces } from "../hooks/useTraces";
+import { RenderProfiler } from "../../../lib/render-profiler";
 import { FilterBar } from "./FilterBar";
 import { TracesTable, TracesTableSkeleton } from "./TracesTable";
 
@@ -53,25 +54,36 @@ export function TracesPage() {
   const traces = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
 
-  const handleSort = (key: TraceSortBy) => {
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        if (key === sortBy) {
-          next.set("sortDir", sortDir === "asc" ? "desc" : "asc");
-        } else {
-          next.set("sortBy", key);
-          next.set("sortDir", key === "time" ? "desc" : "asc");
-        }
-        if (next.get("sortBy") === "time" && next.get("sortDir") === "desc") {
-          next.delete("sortBy");
-          next.delete("sortDir");
-        }
-        return next;
-      },
-      { replace: true },
-    );
-  };
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+
+  const handleSort = useCallback(
+    (key: TraceSortBy) => {
+      setSearchParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          if (key === sortBy) {
+            next.set("sortDir", sortDir === "asc" ? "desc" : "asc");
+          } else {
+            next.set("sortBy", key);
+            next.set("sortDir", key === "time" ? "desc" : "asc");
+          }
+          if (next.get("sortBy") === "time" && next.get("sortDir") === "desc") {
+            next.delete("sortBy");
+            next.delete("sortDir");
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [sortBy, sortDir, setSearchParams],
+  );
+
+  const handleEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      void fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
     <section className="page">
@@ -107,18 +119,16 @@ export function TracesPage() {
               Showing {traces.length} of {total} traces
             </span>
           </div>
-          <TracesTable
-            traces={traces}
-            sortBy={sortBy}
-            sortDir={sortDir}
-            onSort={handleSort}
-            returnTo={`/traces${searchParams.size > 0 ? `?${searchParams.toString()}` : ""}`}
-            onEndReached={() => {
-              if (query.hasNextPage && !query.isFetchingNextPage) {
-                void query.fetchNextPage();
-              }
-            }}
-          />
+          <RenderProfiler id="traces-table">
+            <TracesTable
+              traces={traces}
+              sortBy={sortBy}
+              sortDir={sortDir}
+              onSort={handleSort}
+              returnTo={`/traces${searchParams.size > 0 ? `?${searchParams.toString()}` : ""}`}
+              onEndReached={handleEndReached}
+            />
+          </RenderProfiler>
           {query.hasNextPage ? (
             <div>
               <Button

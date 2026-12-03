@@ -236,22 +236,22 @@ body {
 
 .badge--success {
   background: color-mix(in srgb, var(--color-success) 16%, transparent);
-  color: var(--color-success);
+  color: color-mix(in srgb, var(--color-success) 70%, var(--color-text));
 }
 
 .badge--warning {
   background: color-mix(in srgb, var(--color-warning) 16%, transparent);
-  color: var(--color-warning);
+  color: color-mix(in srgb, var(--color-warning) 70%, var(--color-text));
 }
 
 .badge--danger {
   background: color-mix(in srgb, var(--color-danger) 16%, transparent);
-  color: var(--color-danger);
+  color: color-mix(in srgb, var(--color-danger) 70%, var(--color-text));
 }
 
 .badge--info {
   background: color-mix(in srgb, var(--color-info) 16%, transparent);
-  color: var(--color-info);
+  color: color-mix(in srgb, var(--color-info) 70%, var(--color-text));
 }
 
 .skeleton {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Trace } from "@apm/shared";
@@ -23,6 +23,64 @@ type LiveFeedTableProps = {
   traces: Trace[];
   highlightIds: ReadonlySet<string>;
 };
+
+type MeasureRef = (node: HTMLDivElement | null) => void;
+
+const LiveFeedRow = memo(function LiveFeedRow({
+  trace,
+  rowIndex,
+  highlighted,
+  measureRef,
+  offset,
+}: {
+  trace: Trace;
+  rowIndex: number;
+  highlighted: boolean;
+  measureRef: MeasureRef;
+  offset: number;
+}) {
+  return (
+    <div
+      role="row"
+      aria-rowindex={rowIndex + 2}
+      data-index={rowIndex}
+      ref={measureRef}
+      className={`vtable__row${highlighted ? " live-row--new" : ""}`}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        transform: `translateY(${offset}px)`,
+      }}
+    >
+      <div role="cell" className="vtable__cell">
+        <Link
+          className="table-link mono"
+          to={`/traces/${trace.id}`}
+          state={{ from: "/live" }}
+        >
+          {formatDateTime(trace.createdAt)}
+        </Link>
+      </div>
+      <div role="cell" className="vtable__cell mono">
+        {trace.model}
+      </div>
+      <div role="cell" className="vtable__cell">
+        <Badge tone={STATUS_TONES[trace.status]}>{trace.status}</Badge>
+      </div>
+      <div role="cell" className="vtable__cell mono">
+        {formatDuration(trace.totalLatencyMs)}
+      </div>
+      <div role="cell" className="vtable__cell mono">
+        {formatCost(trace.costUsd)}
+      </div>
+      <div role="cell" className="vtable__cell mono">
+        {formatPercent(trace.scores.groundedness)}
+      </div>
+    </div>
+  );
+});
 
 export function LiveFeedTable({ traces, highlightIds }: LiveFeedTableProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -91,48 +149,14 @@ export function LiveFeedTable({ traces, highlightIds }: LiveFeedTableProps) {
                 return null;
               }
               return (
-                <div
+                <LiveFeedRow
                   key={trace.id}
-                  role="row"
-                  aria-rowindex={virtualRow.index + 2}
-                  data-index={virtualRow.index}
-                  ref={virtualizer.measureElement}
-                  className={`vtable__row${
-                    highlightIds.has(trace.id) ? " live-row--new" : ""
-                  }`}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
-                  <div role="cell" className="vtable__cell">
-                    <Link
-                      className="table-link mono"
-                      to={`/traces/${trace.id}`}
-                      state={{ from: "/live" }}
-                    >
-                      {formatDateTime(trace.createdAt)}
-                    </Link>
-                  </div>
-                  <div role="cell" className="vtable__cell mono">
-                    {trace.model}
-                  </div>
-                  <div role="cell" className="vtable__cell">
-                    <Badge tone={STATUS_TONES[trace.status]}>{trace.status}</Badge>
-                  </div>
-                  <div role="cell" className="vtable__cell mono">
-                    {formatDuration(trace.totalLatencyMs)}
-                  </div>
-                  <div role="cell" className="vtable__cell mono">
-                    {formatCost(trace.costUsd)}
-                  </div>
-                  <div role="cell" className="vtable__cell mono">
-                    {formatPercent(trace.scores.groundedness)}
-                  </div>
-                </div>
+                  trace={trace}
+                  rowIndex={virtualRow.index}
+                  highlighted={highlightIds.has(trace.id)}
+                  measureRef={virtualizer.measureElement}
+                  offset={virtualRow.start}
+                />
               );
             })}
           </div>

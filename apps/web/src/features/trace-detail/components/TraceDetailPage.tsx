@@ -13,6 +13,7 @@ import {
   formatPercent,
 } from "../../../lib/format";
 import { useTrace } from "../hooks/useTrace";
+import { backLabel, resolveBackTarget } from "../utils/backTarget";
 import { computeWaterfall } from "../utils/waterfall";
 
 const SCORE_THRESHOLD = 0.6;
@@ -31,12 +32,6 @@ const STAGE_STATUS_TONES: Record<string, "success" | "danger" | "warning" | "neu
 };
 
 const REASON_LABELS = GUARDRAIL_REASON_LABELS;
-
-function backLabel(backTo: string): string {
-  if (backTo.startsWith("/live")) return "Back to live feed";
-  if (backTo.startsWith("/quality")) return "Back to quality";
-  return "Back to traces";
-}
 
 function slowestStage(trace: Trace): { name: string; durationMs: number; sharePct: number } | null {
   let best: { name: string; durationMs: number } | null = null;
@@ -166,10 +161,7 @@ function Waterfall({ trace }: { trace: Trace }) {
 export function TraceDetailPage() {
   const { traceId } = useParams();
   const location = useLocation();
-  const backTo =
-    (location.state as { from?: string } | null)?.from?.startsWith("/") === true
-      ? (location.state as { from: string }).from
-      : "/traces";
+  const backTo = resolveBackTarget(location.state);
   const query = useTrace(traceId);
 
   if (query.isPending) {
