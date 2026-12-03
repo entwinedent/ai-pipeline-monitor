@@ -1,11 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { traceSchema } from "@apm/shared";
-import { request } from "../../../lib/api";
+import { ApiError, request } from "../../../lib/api";
 
-export function useTrace(id: string) {
+export function useTrace(traceId: string | undefined) {
   return useQuery({
-    queryKey: ["trace", id],
-    enabled: Boolean(id),
-    queryFn: () => request(`/traces/${encodeURIComponent(id)}`, { schema: traceSchema }),
+    queryKey: ["trace", traceId],
+    queryFn: () =>
+      request(`/traces/${encodeURIComponent(traceId ?? "")}`, {
+        schema: traceSchema,
+      }),
+    enabled: Boolean(traceId),
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status === 404) && failureCount < 2,
   });
 }

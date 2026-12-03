@@ -40,7 +40,11 @@ export function LiveFeedTable({ traces, highlightIds }: LiveFeedTableProps) {
               className={highlightIds.has(trace.id) ? "live-row--new" : undefined}
             >
               <td>
-                <Link className="table-link mono" to={`/traces/${trace.id}`}>
+                <Link
+                  className="table-link mono"
+                  to={`/traces/${trace.id}`}
+                  state={{ from: "/live" }}
+                >
                   {formatDateTime(trace.createdAt)}
                 </Link>
               </td>

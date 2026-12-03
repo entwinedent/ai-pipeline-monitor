@@ -8,7 +8,11 @@ const OverviewPage = lazy(routeLoaders["/"]);
 const LiveFeedPage = lazy(routeLoaders["/live"]);
 const TracesPage = lazy(routeLoaders["/traces"]);
 const AnomaliesPage = lazy(routeLoaders["/anomalies"]);
+const QualityPage = lazy(routeLoaders["/quality"]);
 const SettingsPage = lazy(routeLoaders["/settings"]);
+const TraceDetailPage = lazy(() =>
+  import("../../features/trace-detail").then((m) => ({ default: m.TraceDetailPage })),
+);
 
 function RouteFallback() {
   return (
@@ -26,15 +30,7 @@ export function AppRouter() {
           <Route index element={<OverviewPage />} />
           <Route path="live" element={<LiveFeedPage />} />
           <Route path="traces" element={<TracesPage />} />
-          <Route
-            path="traces/:traceId"
-            element={
-              <ComingSoonPage
-                title="Trace Detail"
-                description="Stage waterfall, scores, and guardrail flags for one trace."
-              />
-            }
-          />
+          <Route path="traces/:traceId" element={<TraceDetailPage />} />
           <Route
             path="cost"
             element={
@@ -44,15 +40,7 @@ export function AppRouter() {
               />
             }
           />
-          <Route
-            path="quality"
-            element={
-              <ComingSoonPage
-                title="Quality"
-                description="Groundedness, relevance, and guardrail signals."
-              />
-            }
-          />
+          <Route path="quality" element={<QualityPage />} />
           <Route path="anomalies" element={<AnomaliesPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route

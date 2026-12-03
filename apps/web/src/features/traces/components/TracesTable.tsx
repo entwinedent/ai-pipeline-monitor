@@ -31,9 +31,10 @@ type TracesTableProps = {
   sortBy: TraceSortBy;
   sortDir: TraceSortDir;
   onSort: (sortBy: TraceSortBy) => void;
+  returnTo?: string;
 };
 
-export function TracesTable({ traces, sortBy, sortDir, onSort }: TracesTableProps) {
+export function TracesTable({ traces, sortBy, sortDir, onSort, returnTo }: TracesTableProps) {
   return (
     <div className="table-wrap">
       <table className="traces-table">
@@ -63,7 +64,11 @@ export function TracesTable({ traces, sortBy, sortDir, onSort }: TracesTableProp
           {traces.map((trace) => (
             <tr key={trace.id}>
               <td>
-                <Link className="table-link mono" to={`/traces/${trace.id}`}>
+                <Link
+                  className="table-link mono"
+                  to={`/traces/${trace.id}`}
+                  state={returnTo ? { from: returnTo } : undefined}
+                >
                   {formatDateTime(trace.createdAt)}
                 </Link>
               </td>

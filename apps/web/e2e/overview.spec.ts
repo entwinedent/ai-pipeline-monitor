@@ -33,4 +33,6 @@ test("outage scenario surfaces the scenario badge and anomaly banner", async ({
     .toBe(true);
 
   await expect(page.locator(".banner--danger")).toBeVisible();
+
+  await request.post("/api/scenarios/outage/stop");
 });

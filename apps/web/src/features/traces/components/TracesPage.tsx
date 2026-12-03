@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  guardrailReasonSchema,
   traceSortBySchema,
   traceSortDirSchema,
   type TraceListQuery,
@@ -22,6 +23,9 @@ export function TracesPage() {
     const modelParam = searchParams.get("model");
     const minLatencyParam = searchParams.get("minLatencyMs");
     const minLatency = minLatencyParam ? Number(minLatencyParam) : undefined;
+    const flaggedParam = searchParams.get("guardrailFlagged");
+    const reasonParam = searchParams.get("guardrailReason");
+    const reasonParsed = guardrailReasonSchema.safeParse(reasonParam);
 
     return {
       ...(statusParam && VALID_STATUSES.has(statusParam)
@@ -31,6 +35,10 @@ export function TracesPage() {
       ...(minLatency !== undefined && Number.isFinite(minLatency) && minLatency >= 0
         ? { minLatencyMs: minLatency }
         : {}),
+      ...(flaggedParam === "true" || flaggedParam === "false"
+        ? { guardrailFlagged: flaggedParam === "true" }
+        : {}),
+      ...(reasonParsed.success ? { guardrailReason: reasonParsed.data } : {}),
     };
   }, [searchParams]);
 
@@ -104,6 +112,7 @@ export function TracesPage() {
             sortBy={sortBy}
             sortDir={sortDir}
             onSort={handleSort}
+            returnTo={`/traces${searchParams.size > 0 ? `?${searchParams.toString()}` : ""}`}
           />
           {query.hasNextPage ? (
             <div>

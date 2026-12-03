@@ -546,3 +546,197 @@ body {
 .connection-list code {
   font-size: var(--font-size-sm);
 }
+
+/* Trace detail: stage waterfall */
+.waterfall {
+  position: relative;
+  height: 2rem;
+  margin: var(--space-3) 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+
+.waterfall__bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+}
+
+.waterfall__bar--ok {
+  background: var(--color-accent);
+}
+
+.waterfall__bar--error {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-danger),
+    var(--color-danger) 4px,
+    color-mix(in srgb, var(--color-danger) 55%, var(--color-surface)) 4px,
+    color-mix(in srgb, var(--color-danger) 55%, var(--color-surface)) 8px
+  );
+}
+
+.waterfall__bar--timeout {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-warning),
+    var(--color-warning) 4px,
+    color-mix(in srgb, var(--color-warning) 55%, var(--color-surface)) 4px,
+    color-mix(in srgb, var(--color-warning) 55%, var(--color-surface)) 8px
+  );
+}
+
+.waterfall__axis {
+  position: relative;
+  height: 1rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.waterfall__axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.waterfall__axis span:first-child {
+  transform: none;
+}
+
+.waterfall__axis span:last-child {
+  transform: translateX(-100%);
+}
+
+/* Score bars with threshold marker */
+.score-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr 3.5rem;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.score-row__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.score-row__value {
+  text-align: right;
+}
+
+.score-bar {
+  position: relative;
+  height: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.score-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--color-success);
+}
+
+.score-bar__fill--low {
+  background: var(--color-danger);
+}
+
+.score-bar__threshold {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--color-text);
+}
+
+/* Quality page: reason breakdown and histograms */
+.reason-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reason-row {
+  display: grid;
+  grid-template-columns: 10rem 1fr 7rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.reason-row__bar {
+  height: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.reason-row__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-danger);
+}
+
+.reason-row__value {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.histogram {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 8rem;
+  padding-top: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.histogram__col {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.histogram__bar {
+  width: 100%;
+  min-height: 1px;
+  background: var(--color-accent);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.histogram__count {
+  position: absolute;
+  top: -1.25rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.histogram__threshold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-text);
+  transform: translateX(-1px);
+}
+
+.histogram__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
