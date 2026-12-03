@@ -12,6 +12,7 @@
         "http://localhost:8787/live"
       ],
       "settings": {
+        "chromeFlags": "--no-sandbox",
         "screenEmulation": {
           "mobile": true,
           "width": 360,
