@@ -1,3 +1,4 @@
+import { ConnectionMonitor } from "./ConnectionMonitor";
 import { ScenarioControlPanel } from "./ScenarioControlPanel";
 
 export function SettingsPage() {
@@ -8,6 +9,7 @@ export function SettingsPage() {
         <p className="muted">Demo controls and configuration.</p>
       </header>
       <ScenarioControlPanel />
+      <ConnectionMonitor />
     </section>
   );
 }

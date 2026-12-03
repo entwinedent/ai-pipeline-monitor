@@ -8,6 +8,7 @@ export type DetectorBucket = {
   errorRate: number;
   avgCostUsd: number;
   avgGroundedness: number;
+  count?: number;
 };
 
 type MetricKey = Anomaly["metric"];
@@ -30,6 +31,8 @@ const CRIT_Z = 5;
 const RESOLVE_Z = 1.5;
 const CONSECUTIVE = 3;
 const MIN_BASELINE_SAMPLES = 40;
+const MIN_BUCKET_TRACES = 8;
+const DEFAULT_BUCKET_COUNT = 15;
 const MAX_RECORDS = 500;
 
 function observedFor(metric: MetricKey, bucket: DetectorBucket): number {
@@ -142,8 +145,12 @@ export class AnomalyDetector {
   }
 
   ingestBucket(bucket: DetectorBucket, nowMs = this.clock.now()): void {
+    const count = bucket.count ?? DEFAULT_BUCKET_COUNT;
+    if (count < MIN_BUCKET_TRACES) {
+      return;
+    }
     for (const metric of METRICS) {
-      this.evaluate(metric, observedFor(metric, bucket), nowMs);
+      this.evaluate(metric, observedFor(metric, bucket), nowMs, count);
     }
   }
 
@@ -158,6 +165,7 @@ export class AnomalyDetector {
       errorRate: bucket.errors / count,
       avgCostUsd: bucket.costUsd / count,
       avgGroundedness: bucket.groundedness / count,
+      count: bucket.count,
     };
   }
 
@@ -170,7 +178,12 @@ export class AnomalyDetector {
     return state;
   }
 
-  private evaluate(metric: MetricKey, value: number, nowMs: number): void {
+  private evaluate(
+    metric: MetricKey,
+    value: number,
+    nowMs: number,
+    count: number,
+  ): void {
     const state = this.stateFor(metric);
     if (state.mean === null) {
       state.mean = value;
@@ -183,10 +196,14 @@ export class AnomalyDetector {
       return;
     }
 
-    const std = Math.sqrt(Math.max(0, state.m2));
+    const ewmaSigma = Math.sqrt(Math.max(0, state.m2));
+    const sigma =
+      metric === "errorRate"
+        ? Math.max(ewmaSigma, this.binomialFloor(state.mean, count))
+        : ewmaSigma;
     const direction = DIRECTION[metric];
     let z: number;
-    if (std <= 1e-9) {
+    if (sigma <= 1e-9) {
       if (value === state.mean) {
         z = 0;
       } else {
@@ -194,10 +211,11 @@ export class AnomalyDetector {
         z = worse ? 1000 : -1000;
       }
     } else {
-      z = (direction * (value - state.mean)) / std;
+      z = (direction * (value - state.mean)) / sigma;
     }
 
     const open = state.anomaly !== null && state.anomaly.status === "open";
+    const material = this.isMaterial(metric, value, state.mean);
 
     if (this.suppressAnomalies) {
       if (state.anomaly === null && z <= this.warnZ) {
@@ -206,7 +224,7 @@ export class AnomalyDetector {
       return;
     }
 
-    if (z > this.warnZ) {
+    if (z > this.warnZ && material) {
       state.highCount += 1;
       state.belowCount = 0;
       state.criticalCount = z > this.critZ ? state.criticalCount + 1 : 0;
@@ -255,6 +273,24 @@ export class AnomalyDetector {
     const residual = value - nextMean;
     state.m2 += alpha * (residual * residual - state.m2);
     state.mean = nextMean;
+  }
+
+  private binomialFloor(p0: number, count: number): number {
+    const p = Math.min(0.99, Math.max(0.01, p0));
+    return Math.sqrt((p * (1 - p)) / Math.max(1, count));
+  }
+
+  private isMaterial(metric: MetricKey, value: number, mean: number): boolean {
+    switch (metric) {
+      case "latency":
+        return value >= mean * 1.25;
+      case "errorRate":
+        return value - mean >= 0.03;
+      case "cost":
+        return value >= mean * 1.2;
+      case "quality":
+        return mean - value >= 0.05;
+    }
   }
 
   private open(

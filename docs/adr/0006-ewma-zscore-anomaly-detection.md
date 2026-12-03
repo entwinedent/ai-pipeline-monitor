@@ -10,7 +10,7 @@ The monitor needs to flag latency spikes, error-rate jumps, cost drift, and qual
 
 ## Decision
 
-Traces are aggregated into 5-second buckets. Each metric (p95 latency, error rate, avg cost, avg groundedness) keeps an EWMA mean and variance; cost uses a slower alpha so slow drift is not absorbed too quickly. Directional z-scores make lower groundedness anomalous. A warning opens after three consecutive buckets above z = 3, critical after three above z = 5, and resolves after three consecutive buckets below z = 1.5. Baselines freeze while a breach streak is active and while an anomaly is open, and historical traces prime the baseline at startup without emitting alerts.
+Traces are aggregated into 5-second buckets, and buckets with fewer than 8 traces are skipped as statistically unreliable. Each metric (p95 latency, error rate, avg cost, avg groundedness) keeps an EWMA mean and variance; cost uses a slower alpha so slow drift is not absorbed too quickly. Directional z-scores make lower groundedness anomalous, but three guards keep the z-score honest: a binomial-aware sigma floor for `errorRate` (`sqrt(max(p0, 0.01) * (1 - p0) / n)`) so a near-zero baseline cannot saturate at z = 1000, a minimum bucket size, and a minimum absolute-change requirement (latency +25%, error rate +3pp, cost +20%, quality -0.05) so statistically significant but meaningless shifts do not alert. A warning opens after three consecutive buckets above z = 3, critical after three above z = 5, and resolves after three consecutive buckets below z = 1.5. Baselines freeze while a breach streak is active and while an anomaly is open, and historical traces prime the baseline at startup without emitting alerts.
 
 ## Why
 

@@ -517,3 +517,27 @@ body {
     padding: var(--space-4);
   }
 }
+
+.connection-monitor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.connection-monitor h2,
+.connection-monitor h3 {
+  margin: 0;
+}
+
+.connection-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connection-list code {
+  font-size: var(--font-size-sm);
+}

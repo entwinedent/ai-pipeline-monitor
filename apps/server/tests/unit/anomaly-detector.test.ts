@@ -33,7 +33,7 @@ function bucket(partial: Partial<DetectorBucket> = {}): DetectorBucket {
 function makeTrace(index: number): Trace {
   return {
     id: `trace-${index}`,
-    createdAt: new Date(index * 5_000).toISOString(),
+    createdAt: new Date(index * 500).toISOString(),
     model: "apm-mid",
     inputTokens: 100,
     outputTokens: 50,
@@ -126,12 +126,58 @@ describe("AnomalyDetector", () => {
 
   it("primes the baseline from history without emitting anomalies", () => {
     const { detector, ingest } = makeDetector();
-    detector.prime(Array.from({ length: 45 }, (_, index) => makeTrace(index)));
+    detector.prime(Array.from({ length: 450 }, (_, index) => makeTrace(index)));
 
     expect(detector.list()).toEqual([]);
 
     for (let index = 0; index < 3; index += 1) {
       ingest(bucket({ p95LatencyMs: 400 }));
+    }
+    expect(detector.list().some((anomaly) => anomaly.status === "open")).toBe(true);
+  });
+
+  it("does not alert on a small error-rate drift over a zero baseline", () => {
+    const { detector, ingest } = makeDetector();
+
+    for (let index = 0; index < 45; index += 1) {
+      ingest(bucket({ errorRate: 0 }));
+    }
+    for (let index = 0; index < 3; index += 1) {
+      ingest(bucket({ errorRate: 0.04 }));
+    }
+
+    expect(detector.list()).toEqual([]);
+  });
+
+  it("alerts on a real error-rate jump over a zero baseline", () => {
+    const { detector, ingest } = makeDetector();
+
+    for (let index = 0; index < 45; index += 1) {
+      ingest(bucket({ errorRate: 0 }));
+    }
+    for (let index = 0; index < 3; index += 1) {
+      ingest(bucket({ errorRate: 0.2 }));
+    }
+
+    const open = detector.list().find((anomaly) => anomaly.status === "open");
+    expect(open?.metric).toBe("errorRate");
+    expect(open?.severity).toBe("critical");
+  });
+
+  it("skips buckets with too few traces", () => {
+    const { detector, ingest } = makeDetector();
+
+    for (let index = 0; index < 45; index += 1) {
+      ingest(bucket({ errorRate: 0 }));
+    }
+    for (let index = 0; index < 3; index += 1) {
+      ingest(bucket({ errorRate: 1, count: 5 }));
+    }
+
+    expect(detector.list()).toEqual([]);
+
+    for (let index = 0; index < 3; index += 1) {
+      ingest(bucket({ errorRate: 0.2, count: 15 }));
     }
     expect(detector.list().some((anomaly) => anomaly.status === "open")).toBe(true);
   });

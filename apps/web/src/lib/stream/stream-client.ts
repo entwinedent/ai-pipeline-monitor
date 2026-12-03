@@ -1,4 +1,5 @@
 import { streamEventSchema, type StreamEvent, type Trace } from "@apm/shared";
+import { networkMonitor } from "../network-monitor";
 
 export type TraceStreamStatus = "connecting" | "live" | "reconnecting" | "offline";
 
@@ -88,6 +89,7 @@ export class TraceStreamClient {
   private destroyed = false;
   private hiddenClosed = false;
   private lastEventId = 0;
+  private streamMonitorId: number | null = null;
 
   constructor(options: StreamClientOptions) {
     this.options = {
@@ -163,8 +165,10 @@ export class TraceStreamClient {
     this.closeSource();
     this.setStatus(this.everOpened ? "reconnecting" : "connecting");
 
-    const source = this.options.createEventSource(this.streamUrl());
+    const url = this.streamUrl();
+    const source = this.options.createEventSource(url);
     this.eventSource = source;
+    this.streamMonitorId = networkMonitor.openStream(url);
     source.onopen = () => {
       if (source !== this.eventSource) {
         return;
@@ -300,9 +304,16 @@ export class TraceStreamClient {
     const source = this.eventSource;
     this.eventSource = null;
     source?.close();
+    if (this.streamMonitorId !== null) {
+      networkMonitor.closeStream(this.streamMonitorId);
+      this.streamMonitorId = null;
+    }
   }
 
   private setStatus(status: TraceStreamStatus): void {
+    if (this.streamMonitorId !== null) {
+      networkMonitor.setStreamStatus(this.streamMonitorId, status);
+    }
     if (this.state.status === status) {
       return;
     }

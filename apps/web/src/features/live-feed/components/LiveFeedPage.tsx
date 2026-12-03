@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../components/ui";
 import { EmptyState } from "../../../components/feedback";
-import { useTraceStream } from "../../../hooks";
+import { useNetworkSnapshot, useTraceStream } from "../../../hooks";
 import type { TraceStreamStatus } from "../../../lib/stream";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { LiveFeedTable } from "./LiveFeedTable";
@@ -30,6 +30,7 @@ function emptyCopy(status: TraceStreamStatus): { title: string; description: str
 
 export function LiveFeedPage() {
   const { state, pause, resume } = useTraceStream();
+  const { streams } = useNetworkSnapshot();
   const visibleTraces = state.traces.slice(0, MAX_ROWS);
 
   const [highlightIds, setHighlightIds] = useState<ReadonlySet<string>>(new Set());
@@ -100,6 +101,9 @@ export function LiveFeedPage() {
         {state.droppedCount > 0 ? (
           <span className="muted">Dropped {state.droppedCount} invalid events</span>
         ) : null}
+        <span className="muted" data-testid="stream-count">
+          Stream connections: {streams.length}
+        </span>
       </div>
 
       {notice !== null && visibleTraces.length > 0 ? (

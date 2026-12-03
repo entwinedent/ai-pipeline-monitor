@@ -1,5 +1,6 @@
 import { apiErrorSchema } from "@apm/shared";
 import { env } from "../env";
+import { networkMonitor } from "../network-monitor";
 
 export class ApiError extends Error {
   constructor(
@@ -100,7 +101,11 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, "http_error", message);
 }
 
-async function attempt<T>(path: string, options: RequestOptions<T>, method: HttpMethod): Promise<T> {
+async function attempt<T>(
+  path: string,
+  options: RequestOptions<T>,
+  method: HttpMethod,
+): Promise<{ data: T; status: number }> {
   const signals = [AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS)];
   if (options.signal) {
     signals.push(options.signal);
@@ -130,7 +135,7 @@ async function attempt<T>(path: string, options: RequestOptions<T>, method: Http
 
   const data = await response.json();
   try {
-    return options.schema.parse(data);
+    return { data: options.schema.parse(data), status: response.status };
   } catch (error) {
     throw new ApiError(
       response.status,
@@ -140,16 +145,45 @@ async function attempt<T>(path: string, options: RequestOptions<T>, method: Http
   }
 }
 
+function displayPath(path: string, query?: RequestQuery): string {
+  const params = new URLSearchParams();
+  if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined) continue;
+      params.set(key, String(value));
+    }
+  }
+  const queryString = params.toString();
+  return `${path}${queryString ? `?${queryString}` : ""}`;
+}
+
 export async function request<T>(path: string, options: RequestOptions<T>): Promise<T> {
   const method = options.method ?? "GET";
   const maxRetries = method === "GET" ? (options.retries ?? DEFAULT_GET_RETRIES) : 0;
+  const display = displayPath(path, options.query);
+  const startedAt = Date.now();
   let attemptCount = 0;
 
   while (true) {
     try {
-      return await attempt(path, options, method);
+      const { data, status } = await attempt(path, options, method);
+      networkMonitor.recordCall({
+        method,
+        path: display,
+        status,
+        durationMs: Date.now() - startedAt,
+        ok: true,
+      });
+      return data;
     } catch (error) {
       if (attemptCount >= maxRetries || !isRetryable(error)) {
+        networkMonitor.recordCall({
+          method,
+          path: display,
+          status: error instanceof ApiError ? error.status : null,
+          durationMs: Date.now() - startedAt,
+          ok: false,
+        });
         throw error;
       }
       attemptCount += 1;
