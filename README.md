@@ -1,8 +1,8 @@
 # AI Pipeline Monitor
 
-[![CI](https://github.com/formless/ai-pipeline-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/formless/ai-pipeline-monitor/actions/workflows/ci.yml)
-[![E2E](https://github.com/formless/ai-pipeline-monitor/actions/workflows/e2e.yml/badge.svg)](https://github.com/formless/ai-pipeline-monitor/actions/workflows/e2e.yml)
-[![Lighthouse](https://github.com/formless/ai-pipeline-monitor/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/formless/ai-pipeline-monitor/actions/workflows/lighthouse.yml)
+[![CI](https://github.com/entwinedent/ai-pipeline-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/entwinedent/ai-pipeline-monitor/actions/workflows/ci.yml)
+[![E2E](https://github.com/entwinedent/ai-pipeline-monitor/actions/workflows/e2e.yml/badge.svg)](https://github.com/entwinedent/ai-pipeline-monitor/actions/workflows/e2e.yml)
+[![Lighthouse](https://github.com/entwinedent/ai-pipeline-monitor/actions/workflows/lighthouse.yml/badge.svg)](https://github.com/entwinedent/ai-pipeline-monitor/actions/workflows/lighthouse.yml)
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ai-pipeline-monitor.onrender.com)
 
 A monitoring dashboard for simulated LLM pipeline traces. The backend generates realistic `retrieve → rerank → generate → guardrail` traces with seeded randomness, latency/cost/quality drift, and on-demand failure scenarios; the frontend streams them live over SSE and serves historical search, per-trace forensics, aggregate metrics, and anomaly alerting.
