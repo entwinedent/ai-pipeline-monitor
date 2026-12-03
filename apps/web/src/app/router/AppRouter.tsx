@@ -34,10 +34,7 @@ export function AppRouter() {
           <Route
             path="cost"
             element={
-              <ComingSoonPage
-                title="Cost"
-                description="Token and dollar breakdown by model."
-              />
+              <ComingSoonPage title="Cost" description="Token and dollar breakdown by model." />
             }
           />
           <Route path="quality" element={<QualityPage />} />
@@ -46,10 +43,7 @@ export function AppRouter() {
           <Route
             path="*"
             element={
-              <ComingSoonPage
-                title="Not Found"
-                description="That route does not exist yet."
-              />
+              <ComingSoonPage title="Not Found" description="That route does not exist yet." />
             }
           />
         </Route>

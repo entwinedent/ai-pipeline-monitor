@@ -1,22 +1,14 @@
 import { streamSSE } from "hono/streaming";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { env } from "../config/env";
 import { streamHub, type SequencedStreamEvent, type StreamHub as StreamHubType } from "../stream";
+import { clientIp } from "../utils/cors";
 
 const MAX_CLIENT_QUEUE = 500;
 const HEARTBEAT_MS = 15_000;
 const RETRY_MS = 3_000;
 const FRESH_REPLAY_LIMIT = 50;
-
-function applyCors(c: Context): void {
-  const origin = c.req.header("origin");
-  const allowed =
-    origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ? origin : "*";
-  c.header("Access-Control-Allow-Origin", allowed);
-  if (origin) {
-    c.header("Vary", "Origin");
-  }
-}
+const STREAM_503_RETRY_AFTER = "30";
 
 function parseLastEventId(value: string | undefined): number {
   const parsed = Number.parseInt(value ?? "0", 10);
@@ -26,10 +18,35 @@ function parseLastEventId(value: string | undefined): number {
 export function createStreamRoutes(hub: StreamHubType = streamHub) {
   const routes = new Hono();
   const openStreams = new Set<() => void>();
+  const connectionsByIp = new Map<string, number>();
+  let totalConnections = 0;
+
+  const releaseSlot = (ip: string) => {
+    totalConnections -= 1;
+    const count = (connectionsByIp.get(ip) ?? 1) - 1;
+    if (count <= 0) {
+      connectionsByIp.delete(ip);
+    } else {
+      connectionsByIp.set(ip, count);
+    }
+  };
 
   routes.get("/stream", (c) => {
-    applyCors(c);
     c.header("Cache-Control", "no-cache");
+    // Tell nginx-style proxies not to buffer the event stream.
+    c.header("X-Accel-Buffering", "no");
+
+    const ip = clientIp(c);
+    const perIp = connectionsByIp.get(ip) ?? 0;
+    if (perIp >= env.SSE_MAX_PER_IP || totalConnections >= env.SSE_MAX_TOTAL) {
+      c.header("Retry-After", STREAM_503_RETRY_AFTER);
+      return c.json(
+        { error: { code: "too_many_streams", message: "Too many live connections" } },
+        503,
+      );
+    }
+    connectionsByIp.set(ip, perIp + 1);
+    totalConnections += 1;
 
     return streamSSE(c, async (stream) => {
       const lastEventId = parseLastEventId(
@@ -39,9 +56,17 @@ export function createStreamRoutes(hub: StreamHubType = streamHub) {
       const queue: SequencedStreamEvent[] = [];
       let pumping = false;
       let overflow = false;
+      let slotReleased = false;
+      const release = () => {
+        if (!slotReleased) {
+          slotReleased = true;
+          releaseSlot(ip);
+        }
+      };
 
       const isFinished = () => overflow || stream.closed || stream.aborted;
       const closeStream = () => {
+        release();
         if (!stream.closed && !stream.aborted) {
           stream.abort();
         }
@@ -122,6 +147,7 @@ export function createStreamRoutes(hub: StreamHubType = streamHub) {
 
       unsubscribe();
       openStreams.delete(closeStream);
+      release();
     });
   });
 

@@ -91,7 +91,11 @@ baseline.tracesScroll = {
   ...(await longTaskStats(page)),
   ...(await domStats(page)),
 };
-log("traces baseline:", JSON.stringify(baseline.tracesLoaded), JSON.stringify(baseline.tracesScroll));
+log(
+  "traces baseline:",
+  JSON.stringify(baseline.tracesLoaded),
+  JSON.stringify(baseline.tracesScroll),
+);
 
 // --- Live feed: soak for traffic, then measure ------------------------------
 await page.goto(`${WEB}/live`, { waitUntil: "networkidle" });
@@ -101,7 +105,11 @@ log(`live feed soaking for ${LIVE_WAIT_MS / 1000}s...`);
 await page.waitForTimeout(LIVE_WAIT_MS);
 baseline.liveFeed = await domStats(page);
 baseline.liveFeedLongTasks = await longTaskStats(page);
-log("live baseline:", JSON.stringify(baseline.liveFeed), JSON.stringify(baseline.liveFeedLongTasks));
+log(
+  "live baseline:",
+  JSON.stringify(baseline.liveFeed),
+  JSON.stringify(baseline.liveFeedLongTasks),
+);
 
 await browser.close();
 console.log("\nBASELINE_JSON=" + JSON.stringify(baseline, null, 2));

@@ -1,10 +1,6 @@
 import type { Trace } from "@apm/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createStreamClient,
-  type EventSourceLike,
-  type VisibilityLike,
-} from "./stream-client";
+import { createStreamClient, type EventSourceLike, type VisibilityLike } from "./stream-client";
 
 class FakeEventSource implements EventSourceLike {
   static instances: FakeEventSource[] = [];

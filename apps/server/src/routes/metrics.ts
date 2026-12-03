@@ -15,7 +15,11 @@ import { computeQualityMetrics } from "../metrics/quality";
 import { validateResponse } from "../utils/validate";
 
 const metricsQuerySchema = z.object({
-  windowMinutes: z.coerce.number().positive().max(24 * 60).default(60),
+  windowMinutes: z.coerce
+    .number()
+    .positive()
+    .max(24 * 60)
+    .default(60),
 });
 
 export const metricsRoutes = new Hono();
@@ -29,11 +33,7 @@ metricsRoutes.get("/summary", (c) => {
     );
   }
 
-  const summary = computeMetricsSummary(
-    traceStore.all(),
-    parsed.data.windowMinutes,
-    Date.now(),
-  );
+  const summary = computeMetricsSummary(traceStore.all(), parsed.data.windowMinutes, Date.now());
 
   return c.json(validateResponse(metricsSummarySchema, summary));
 });

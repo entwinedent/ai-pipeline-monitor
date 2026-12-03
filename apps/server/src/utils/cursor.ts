@@ -1,4 +1,9 @@
-import { traceSortBySchema, traceSortDirSchema, type TraceSortBy, type TraceSortDir } from "@apm/shared";
+import {
+  traceSortBySchema,
+  traceSortDirSchema,
+  type TraceSortBy,
+  type TraceSortDir,
+} from "@apm/shared";
 
 export type TraceCursor = {
   sortBy: TraceSortBy;
@@ -25,7 +30,12 @@ export function decodeCursor(value: string): TraceCursor | null {
     if (!sortBy.success || !sortDir.success || !vValid || typeof parsed.id !== "string") {
       return null;
     }
-    return { sortBy: sortBy.data, sortDir: sortDir.data, v: parsed.v as string | number, id: parsed.id };
+    return {
+      sortBy: sortBy.data,
+      sortDir: sortDir.data,
+      v: parsed.v as string | number,
+      id: parsed.id,
+    };
   } catch {
     return null;
   }

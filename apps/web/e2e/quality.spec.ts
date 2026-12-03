@@ -15,15 +15,15 @@ test("quality page shows KPIs, reason breakdown, and reacts to quality-drop", as
   const recentFlagRate = async () => {
     const res = await request.get("/api/metrics/quality?windowMinutes=5&bucketSeconds=15");
     const body = await res.json();
-    const bucket = [...body.series].reverse().find((b: { traceCount: number }) => b.traceCount >= 10);
+    const bucket = [...body.series]
+      .reverse()
+      .find((b: { traceCount: number }) => b.traceCount >= 10);
     return (bucket?.flagRate as number | undefined) ?? 0;
   };
 
   await page.goto("/quality");
   await expect(page.getByRole("heading", { name: "Quality" })).toBeVisible();
-  await expect(
-    page.getByText("Guardrail triggers", { exact: true }).first(),
-  ).toBeVisible();
+  await expect(page.getByText("Guardrail triggers", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Triggers by reason")).toBeVisible();
   await expect(page.getByText("By model")).toBeVisible();
   await expect(page.getByText("Latest flagged traces")).toBeVisible();
@@ -45,9 +45,7 @@ test("quality page shows KPIs, reason breakdown, and reacts to quality-drop", as
     await request.post("/api/scenarios/quality-drop/stop");
   }
 
-  await expect(
-    page.getByRole("link", { name: /View all flagged/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /View all flagged/ })).toBeVisible();
 });
 
 test("view all flagged navigates to the filtered traces page", async ({ page }) => {
@@ -60,14 +58,11 @@ test("view all flagged navigates to the filtered traces page", async ({ page }) 
   await link.click();
 
   await expect(page).toHaveURL(/guardrailFlagged=true/);
-  await expect(
-    page.locator('.vtable--traces [role="row"][aria-rowindex]').first(),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.vtable--traces [role="row"][aria-rowindex]').first()).toBeVisible({
+    timeout: 15_000,
+  });
   // Back from a row preserves the flagged filter in the URL state.
-  await page
-    .locator('.vtable--traces [role="row"][aria-rowindex] a.table-link')
-    .first()
-    .click();
+  await page.locator('.vtable--traces [role="row"][aria-rowindex] a.table-link').first().click();
   await expect(page).toHaveURL(/\/traces\/.+/);
   await page.getByRole("link", { name: /Back to traces/ }).click();
   await expect(page).toHaveURL(/guardrailFlagged=true/);

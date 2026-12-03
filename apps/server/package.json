@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "start:prod": "tsx src/prod.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
@@ -14,12 +15,12 @@
     "@apm/shared": "*",
     "@hono/node-server": "^2.1.11",
     "hono": "^4.13.23",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
-    "tsx": "^4.23.15",
     "vitest": "^5.1.2"
   }
 }

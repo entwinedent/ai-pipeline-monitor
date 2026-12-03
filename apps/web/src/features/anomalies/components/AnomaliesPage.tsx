@@ -1,12 +1,7 @@
 import { Badge, Skeleton } from "../../../components/ui";
 import { EmptyState, ErrorState } from "../../../components/feedback";
 import { useNow } from "../../../hooks";
-import {
-  formatCost,
-  formatDateTime,
-  formatDuration,
-  formatPercent,
-} from "../../../lib/format";
+import { formatCost, formatDateTime, formatDuration, formatPercent } from "../../../lib/format";
 import type { Anomaly } from "@apm/shared";
 import { useAnomalies } from "../hooks/useAnomalies";
 
@@ -24,9 +19,8 @@ function formatMetricValue(metric: Anomaly["metric"], value: number): string {
 }
 
 function durationMs(anomaly: Anomaly, now: number): number {
-  const end = anomaly.status === "resolved" && anomaly.resolvedAt
-    ? Date.parse(anomaly.resolvedAt)
-    : now;
+  const end =
+    anomaly.status === "resolved" && anomaly.resolvedAt ? Date.parse(anomaly.resolvedAt) : now;
   return Math.max(0, end - Date.parse(anomaly.openedAt));
 }
 

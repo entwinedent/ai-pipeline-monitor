@@ -26,8 +26,8 @@ export function queryTraces(
 
   let startIndex = 0;
   if (cursor) {
-    const index = sorted.findIndex((item) =>
-      compareTraceToCursor(item, cursor, sortBy, sortDir) > 0,
+    const index = sorted.findIndex(
+      (item) => compareTraceToCursor(item, cursor, sortBy, sortDir) > 0,
     );
     startIndex = index === -1 ? sorted.length : index;
   }

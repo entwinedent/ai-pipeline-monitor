@@ -3,12 +3,7 @@ import { Link } from "react-router-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Trace } from "@apm/shared";
 import { Badge } from "../../../components/ui";
-import {
-  formatCost,
-  formatDateTime,
-  formatDuration,
-  formatPercent,
-} from "../../../lib/format";
+import { formatCost, formatDateTime, formatDuration, formatPercent } from "../../../lib/format";
 
 const STATUS_TONES: Record<Trace["status"], "success" | "danger" | "warning"> = {
   ok: "success",
@@ -55,11 +50,7 @@ const LiveFeedRow = memo(function LiveFeedRow({
       }}
     >
       <div role="cell" className="vtable__cell">
-        <Link
-          className="table-link mono"
-          to={`/traces/${trace.id}`}
-          state={{ from: "/live" }}
-        >
+        <Link className="table-link mono" to={`/traces/${trace.id}`} state={{ from: "/live" }}>
           {formatDateTime(trace.createdAt)}
         </Link>
       </div>
@@ -108,8 +99,7 @@ export function LiveFeedTable({ traces, highlightIds }: LiveFeedTableProps) {
     if (inserted <= 0) {
       return;
     }
-    const unit =
-      el.querySelector<HTMLElement>(".vtable__row")?.offsetHeight || ROW_HEIGHT;
+    const unit = el.querySelector<HTMLElement>(".vtable__row")?.offsetHeight || ROW_HEIGHT;
     if (el.scrollTop <= unit) {
       el.scrollTop = 0;
       setNewAbove(0);

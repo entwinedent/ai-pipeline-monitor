@@ -137,9 +137,7 @@ export class AnomalyDetector {
   }
 
   prime(traces: Trace[]): void {
-    const sorted = [...traces].sort(
-      (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
-    );
+    const sorted = [...traces].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
     this.suppressAnomalies = true;
     try {
       for (const trace of sorted) {
@@ -179,18 +177,21 @@ export class AnomalyDetector {
   private stateFor(metric: MetricKey): MetricState {
     let state = this.states.get(metric);
     if (!state) {
-      state = { mean: null, m2: 0, samples: 0, highCount: 0, criticalCount: 0, calmCount: 0, anomaly: null };
+      state = {
+        mean: null,
+        m2: 0,
+        samples: 0,
+        highCount: 0,
+        criticalCount: 0,
+        calmCount: 0,
+        anomaly: null,
+      };
       this.states.set(metric, state);
     }
     return state;
   }
 
-  private evaluate(
-    metric: MetricKey,
-    value: number,
-    nowMs: number,
-    count: number,
-  ): void {
+  private evaluate(metric: MetricKey, value: number, nowMs: number, count: number): void {
     const state = this.stateFor(metric);
     if (state.mean === null) {
       state.mean = value;
@@ -245,10 +246,7 @@ export class AnomalyDetector {
       if (state.calmCount >= this.consecutive) {
         this.resolve(state.anomaly, metric, value, nowMs);
         state.anomaly = null;
-      } else if (
-        state.anomaly.severity === "warning" &&
-        state.criticalCount >= this.consecutive
-      ) {
+      } else if (state.anomaly.severity === "warning" && state.criticalCount >= this.consecutive) {
         this.resolve(state.anomaly, metric, value, nowMs, "escalated");
         state.anomaly = null;
         this.open(metric, "critical", value, state.mean, z, nowMs);

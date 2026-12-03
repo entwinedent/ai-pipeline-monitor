@@ -21,8 +21,6 @@ describe("TraceStore", () => {
     expect(store.get(traces[0]!.id)).toBeUndefined();
     expect(store.get(traces[1]!.id)).toBeUndefined();
     expect(store.get(traces[2]!.id)).toBeDefined();
-    expect(store.all().map((trace) => trace.id)).toEqual(
-      traces.slice(2).map((trace) => trace.id),
-    );
+    expect(store.all().map((trace) => trace.id)).toEqual(traces.slice(2).map((trace) => trace.id));
   });
 });

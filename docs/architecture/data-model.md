@@ -29,16 +29,16 @@ All wire types are Zod schemas in `packages/shared/src/schemas/` (`zod/mini`). T
 
 ## API surface
 
-| Endpoint | Notes |
-|---|---|
-| `GET /api/traces` | Filters: status, model, failedStage, minLatencyMs, guardrailFlagged, guardrailReason, from/to. Sort + cursor pagination (`limit` ≤ 200). |
-| `GET /api/traces/:id` | Single trace; 404 typed as `trace_not_found`. |
-| `GET /api/metrics/summary` | Window aggregates: counts, error rate, p50/p95/p99, cost, avg scores. |
-| `GET /api/metrics/timeseries` | `windowMinutes`, `bucketSeconds` → latency/error/cost/quality buckets. |
-| `GET /api/metrics/quality` | Guardrail totals, reason counts, per-model breakdown, bucketed series, 10-bin score histograms. |
-| `GET /api/anomalies` | Detector records (open + resolved). |
-| `GET /api/scenarios`, `POST /api/scenarios/:name/start|stop` | Scenario control. |
-| `GET /api/stream` | SSE: `trace`, `scenario`, `anomaly`, `heartbeat` events with monotonic IDs. |
-| `GET /api/health` | Liveness + uptime. |
+| Endpoint                                               | Notes                                                                                                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/traces`                                      | Filters: status, model, failedStage, minLatencyMs, guardrailFlagged, guardrailReason, from/to. Sort + cursor pagination (`limit` ≤ 200). |
+| `GET /api/traces/:id`                                  | Single trace; 404 typed as `trace_not_found`.                                                                                            |
+| `GET /api/metrics/summary`                             | Window aggregates: counts, error rate, p50/p95/p99, cost, avg scores.                                                                    |
+| `GET /api/metrics/timeseries`                          | `windowMinutes`, `bucketSeconds` → latency/error/cost/quality buckets.                                                                   |
+| `GET /api/metrics/quality`                             | Guardrail totals, reason counts, per-model breakdown, bucketed series, 10-bin score histograms.                                          |
+| `GET /api/anomalies`                                   | Detector records (open + resolved).                                                                                                      |
+| `GET /api/scenarios`, `POST /api/scenarios/:name/start | stop`                                                                                                                                    | Scenario control. |
+| `GET /api/stream`                                      | SSE: `trace`, `scenario`, `anomaly`, `heartbeat` events with monotonic IDs.                                                              |
+| `GET /api/health`                                      | Liveness + uptime.                                                                                                                       |
 
 Errors use `{ error: { code, message } }` with typed `ApiError` codes on the client.

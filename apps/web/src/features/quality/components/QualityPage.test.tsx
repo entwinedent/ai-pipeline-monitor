@@ -69,9 +69,7 @@ describe("QualityPage", () => {
   it("renders zero-state KPIs and empty sections when nothing is flagged", async () => {
     server.use(
       http.get("*/api/metrics/quality", () => HttpResponse.json(ZERO_QUALITY)),
-      http.get("*/api/traces", () =>
-        HttpResponse.json({ items: [], nextCursor: null, total: 0 }),
-      ),
+      http.get("*/api/traces", () => HttpResponse.json({ items: [], nextCursor: null, total: 0 })),
     );
 
     renderPage();
@@ -85,9 +83,7 @@ describe("QualityPage", () => {
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
 
-    expect(
-      await screen.findByText("No guardrail triggers in this window."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No guardrail triggers in this window.")).toBeInTheDocument();
     expect(await screen.findByText("No flagged traces")).toBeInTheDocument();
   });
 });

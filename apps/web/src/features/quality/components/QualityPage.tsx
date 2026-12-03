@@ -1,17 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import type { QualityMetricsResponse } from "@apm/shared";
-import { Badge, Button, Card, Skeleton } from "../../../components/ui";
+import { Badge, Button, Card } from "../../../components/ui";
 import { EmptyState, ErrorState, LoadingState } from "../../../components/feedback";
 import { useTraceStream } from "../../../hooks";
 import { GUARDRAIL_REASON_LABELS } from "../../../lib/labels";
-import {
-  formatDateTime,
-  formatDuration,
-  formatNumber,
-  formatPercent,
-} from "../../../lib/format";
+import { formatDateTime, formatNumber, formatPercent } from "../../../lib/format";
 import { QUALITY_WINDOWS, useFlaggedTraces, useQualityMetrics } from "../hooks";
 
 const QualityCharts = lazy(() => import("./QualityCharts"));
@@ -212,9 +206,7 @@ export function QualityPage() {
             <ul className="reason-list">
               {reasons.map((entry) => (
                 <li key={entry.reason} className="reason-row">
-                  <span className="reason-row__label">
-                    {GUARDRAIL_REASON_LABELS[entry.reason]}
-                  </span>
+                  <span className="reason-row__label">{GUARDRAIL_REASON_LABELS[entry.reason]}</span>
                   <span className="reason-row__bar" aria-hidden="true">
                     <span
                       className="reason-row__fill"
@@ -222,7 +214,8 @@ export function QualityPage() {
                     />
                   </span>
                   <span className="mono reason-row__value">
-                    {formatNumber(entry.count)} ({formatPercent(entry.count / Math.max(1, totals.flaggedCount))})
+                    {formatNumber(entry.count)} (
+                    {formatPercent(entry.count / Math.max(1, totals.flaggedCount))})
                   </span>
                 </li>
               ))}
@@ -303,7 +296,9 @@ export function QualityPage() {
                         <Link
                           className="table-link mono"
                           to={`/traces/${trace.id}`}
-                          state={{ from: `/quality${windowMinutes === 60 ? "" : `?window=${windowMinutes}`}` }}
+                          state={{
+                            from: `/quality${windowMinutes === 60 ? "" : `?window=${windowMinutes}`}`,
+                          }}
                         >
                           {formatDateTime(trace.createdAt)}
                         </Link>

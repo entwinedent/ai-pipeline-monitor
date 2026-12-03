@@ -133,9 +133,7 @@ function Waterfall({ trace }: { trace: Trace }) {
                 <td className="mono">
                   {stage.ran ? formatDuration(stage.startOffsetMs ?? 0) : "—"}
                 </td>
-                <td className="mono">
-                  {stage.ran ? formatDuration(stage.durationMs ?? 0) : "—"}
-                </td>
+                <td className="mono">{stage.ran ? formatDuration(stage.durationMs ?? 0) : "—"}</td>
                 <td className="mono">
                   {stage.ran ? formatPercent((stage.sharePct ?? 0) / 100) : "—"}
                 </td>

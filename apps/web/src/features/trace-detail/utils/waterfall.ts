@@ -22,10 +22,7 @@ export function computeWaterfall(trace: Trace): WaterfallStage[] {
     if (!stage) {
       return { name, ran: false, status: "not-run" as const };
     }
-    const widthPct = Math.max(
-      MIN_WATERFALL_WIDTH_PCT,
-      (stage.durationMs / total) * 100,
-    );
+    const widthPct = Math.max(MIN_WATERFALL_WIDTH_PCT, (stage.durationMs / total) * 100);
     return {
       name,
       ran: true,

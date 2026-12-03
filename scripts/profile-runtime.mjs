@@ -46,7 +46,9 @@ async function collect(label) {
       commitP95Ms: Number(pick(durations, 0.95).toFixed(2)),
       commitMaxMs: durations.length ? Number(durations[durations.length - 1].toFixed(2)) : 0,
       longTasks: tasks.length,
-      longTaskMaxMs: tasks.length ? Number(Math.max(...tasks.map((t) => t.duration)).toFixed(1)) : 0,
+      longTaskMaxMs: tasks.length
+        ? Number(Math.max(...tasks.map((t) => t.duration)).toFixed(1))
+        : 0,
     };
   });
   console.log(label, JSON.stringify(stats));
@@ -66,7 +68,10 @@ await page.goto(`${WEB}/traces`, { waitUntil: "networkidle" });
 await page.waitForSelector('.vtable--traces [role="row"][aria-rowindex]', { timeout: 20_000 });
 await installObservers();
 for (const column of ["Latency", "Cost", "Groundedness", "Time"]) {
-  await page.getByRole("button", { name: new RegExp(column, "i") }).first().click();
+  await page
+    .getByRole("button", { name: new RegExp(column, "i") })
+    .first()
+    .click();
   await page.waitForTimeout(1_200);
 }
 await page.waitForTimeout(2_000);

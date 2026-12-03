@@ -120,13 +120,20 @@ export class TraceGenerator {
     }
 
     const groundedness = clamp01(
-      0.42 + retrieveScore * 0.42 + model.qualityBias - conditions.qualityPenalty + this.rng() * 0.06,
+      0.42 +
+        retrieveScore * 0.42 +
+        model.qualityBias -
+        conditions.qualityPenalty +
+        this.rng() * 0.06,
     );
     const relevance = clamp01(
-      0.48 + rerankScore * 0.38 + model.qualityBias * 0.5 - conditions.qualityPenalty + this.rng() * 0.06,
+      0.48 +
+        rerankScore * 0.38 +
+        model.qualityBias * 0.5 -
+        conditions.qualityPenalty +
+        this.rng() * 0.06,
     );
-    const feedback =
-      this.rng() < Math.min(1, 0.12 + conditions.thumbsDownBoost) ? "down" : "up";
+    const feedback = this.rng() < Math.min(1, 0.12 + conditions.thumbsDownBoost) ? "down" : "up";
     const guardrailReason = guardrailFlagged
       ? pickGuardrailReason(this.rng, groundedness)
       : undefined;

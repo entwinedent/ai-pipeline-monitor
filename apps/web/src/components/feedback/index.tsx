@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
 import { Badge, Button, Card, Skeleton } from "../ui";
 
-export function ComingSoonPage({
-  title,
-  description,
-}: {
-  title: string;
-  description?: string;
-}) {
+export function ComingSoonPage({ title, description }: { title: string; description?: string }) {
   return (
     <section className="page">
       <header className="page-header">
@@ -17,9 +11,7 @@ export function ComingSoonPage({
       <Card>
         <div className="stack">
           <Badge tone="info">Foundation</Badge>
-          <p className="muted">
-            This area is scaffolded and will be wired up in the next module.
-          </p>
+          <p className="muted">This area is scaffolded and will be wired up in the next module.</p>
         </div>
       </Card>
     </section>

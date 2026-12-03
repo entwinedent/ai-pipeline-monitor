@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The Quality page needs to explain *why* guardrails fired, not just that they did. The simulator also needed a way to make the quality-drop scenario visibly change the trigger chart and reason breakdown during demos.
+The Quality page needs to explain _why_ guardrails fired, not just that they did. The simulator also needed a way to make the quality-drop scenario visibly change the trigger chart and reason breakdown during demos.
 
 ## Decision
 

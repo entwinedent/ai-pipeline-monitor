@@ -45,10 +45,7 @@ traceRoutes.get("/:id", (c) => {
 
   if (!trace) {
     return c.json(
-      validateResponse(
-        apiErrorSchema,
-        apiError("trace_not_found", `Trace ${id} was not found`),
-      ),
+      validateResponse(apiErrorSchema, apiError("trace_not_found", `Trace ${id} was not found`)),
       404,
     );
   }

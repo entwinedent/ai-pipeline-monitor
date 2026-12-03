@@ -1,8 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("trace detail renders waterfall, scores, and returns to traces", async ({
-  page,
-}) => {
+test("trace detail renders waterfall, scores, and returns to traces", async ({ page }) => {
   await page.goto("/traces");
   await page.waitForSelector('[role="row"][aria-rowindex]', { timeout: 15_000 });
 

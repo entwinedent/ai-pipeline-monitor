@@ -8,7 +8,6 @@ export function useMediaQuery(query: string): boolean {
     const handleChange = (event: MediaQueryListEvent) => setMatches(event.matches);
 
     mediaQuery.addEventListener("change", handleChange);
-    setMatches(mediaQuery.matches);
 
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, [query]);

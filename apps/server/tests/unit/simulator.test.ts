@@ -54,8 +54,7 @@ describe("TraceGenerator", () => {
     const trace = generator.nextTrace();
     const profile = getModelProfile(trace.model);
     const expected =
-      trace.inputTokens * profile.inputUsdPerToken +
-      trace.outputTokens * profile.outputUsdPerToken;
+      trace.inputTokens * profile.inputUsdPerToken + trace.outputTokens * profile.outputUsdPerToken;
 
     expect(trace.costUsd).toBeCloseTo(expected, 6);
     expect(trace.scores.groundedness).toBeGreaterThanOrEqual(0);

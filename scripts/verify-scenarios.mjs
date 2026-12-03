@@ -138,7 +138,9 @@ async function runScenario(name, seen) {
       const openCount = anomalies.filter((a) => a.status === "open").length;
       if (openCount === 0) {
         settled = true;
-        log(`${name}: all anomalies resolved ${Math.round((now - scenarioEnd) / 1000)}s after scenario end`);
+        log(
+          `${name}: all anomalies resolved ${Math.round((now - scenarioEnd) / 1000)}s after scenario end`,
+        );
         break;
       }
     }
@@ -165,8 +167,7 @@ async function runScenario(name, seen) {
       openDelaySec: Math.round((openedAt - startedAt) / 1000),
       resolved,
       resolveDelaySec: resolvedAt ? Math.round((resolvedAt - openedAt) / 1000) : null,
-      resolvedAfterScenarioEnd:
-        resolvedAt !== null ? resolvedAt > scenarioEnd : null,
+      resolvedAfterScenarioEnd: resolvedAt !== null ? resolvedAt > scenarioEnd : null,
       baseline: anomaly.baseline,
       observed: latest?.observed ?? anomaly.observed,
       message: anomaly.message,
@@ -194,7 +195,9 @@ async function runScenario(name, seen) {
 }
 
 function printTable(results) {
-  console.log("\n| Scenario | Anomaly | Severity | Open delay | Resolved | Resolve delay | After end? |");
+  console.log(
+    "\n| Scenario | Anomaly | Severity | Open delay | Resolved | Resolve delay | After end? |",
+  );
   console.log("|---|---|---|---|---|---|---|");
   for (const result of results) {
     if (result.anomalies.length === 0) {

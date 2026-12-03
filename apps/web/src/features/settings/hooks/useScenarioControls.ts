@@ -1,9 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  activeScenariosResponseSchema,
-  scenarioStateSchema,
-  type ScenarioName,
-} from "@apm/shared";
+import { activeScenariosResponseSchema, scenarioStateSchema, type ScenarioName } from "@apm/shared";
 import { request } from "../../../lib/api";
 
 export function useActiveScenarios(refetchInterval = 2_000) {

@@ -21,7 +21,8 @@ export function ConnectionMonitor() {
       </p>
 
       <h3>
-        Stream connections <Badge tone={streams.length === 1 ? "success" : "warning"}>{streams.length}</Badge>
+        Stream connections{" "}
+        <Badge tone={streams.length === 1 ? "success" : "warning"}>{streams.length}</Badge>
       </h3>
       {streams.length === 0 ? (
         <p className="muted">No active stream connections.</p>
@@ -61,9 +62,7 @@ export function ConnectionMonitor() {
                     <code>{call.path}</code>
                   </td>
                   <td>
-                    <Badge tone={call.ok ? "success" : "danger"}>
-                      {call.status ?? "error"}
-                    </Badge>
+                    <Badge tone={call.ok ? "success" : "danger"}>{call.status ?? "error"}</Badge>
                   </td>
                   <td>{formatDuration(call.durationMs)}</td>
                 </tr>

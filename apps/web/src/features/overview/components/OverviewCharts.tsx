@@ -2,12 +2,7 @@ import { useState } from "react";
 import type { TimeseriesBucket } from "@apm/shared";
 import { MiniChart } from "../../../components/charts";
 import { Button, Card } from "../../../components/ui";
-import {
-  formatCost,
-  formatDateTime,
-  formatDuration,
-  formatPercent,
-} from "../../../lib/format";
+import { formatCost, formatDateTime, formatDuration, formatPercent } from "../../../lib/format";
 
 const P95_THRESHOLD_MS = 2_000;
 const ERROR_THRESHOLD = 0.05;
@@ -36,7 +31,8 @@ export default function OverviewCharts({ series }: { series: TimeseriesBucket[] 
 
   const latest = series[series.length - 1];
   const previous = series[series.length - 1 - TWO_MINUTE_BUCKETS];
-  const p95Delta = latest && previous ? percentChange(latest.p95LatencyMs, previous.p95LatencyMs) : null;
+  const p95Delta =
+    latest && previous ? percentChange(latest.p95LatencyMs, previous.p95LatencyMs) : null;
   const errorDelta =
     latest && previous ? percentChange(latest.errorRate, previous.errorRate) : null;
 

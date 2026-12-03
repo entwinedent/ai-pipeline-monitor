@@ -1,8 +1,4 @@
-import type {
-  GuardrailReason,
-  QualityMetricsResponse,
-  Trace,
-} from "@apm/shared";
+import type { GuardrailReason, QualityMetricsResponse, Trace } from "@apm/shared";
 import { guardrailReasonSchema } from "@apm/shared";
 
 export const LOW_QUALITY_GROUNDEDNESS = 0.6;
@@ -57,10 +53,7 @@ export function computeQualityMetrics(
     if (trace.guardrailFlagged) {
       flaggedCount += 1;
       if (trace.guardrailReason) {
-        reasonCounts.set(
-          trace.guardrailReason,
-          (reasonCounts.get(trace.guardrailReason) ?? 0) + 1,
-        );
+        reasonCounts.set(trace.guardrailReason, (reasonCounts.get(trace.guardrailReason) ?? 0) + 1);
       }
     }
     if (trace.feedback === "down") {

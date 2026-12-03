@@ -69,7 +69,8 @@ function isAbortError(error: unknown): boolean {
 
 function isRetryable(error: unknown): boolean {
   if (error instanceof ApiError) {
-    return error.status >= 500;
+    // status 0 = network failure (server unreachable / waking up); 5xx = server error.
+    return error.status === 0 || error.status >= 500;
   }
   if (isAbortError(error)) {
     return false;
@@ -127,7 +128,21 @@ async function attempt<T>(
     init.body = body;
   }
 
-  const response = await fetch(buildUrl(path, options.query), init);
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, options.query), init);
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw error;
+    }
+    // Cold starts on free-tier hosts can take ~60s; surface a friendly
+    // message instead of a raw TypeError. Retried by isRetryable (status 0).
+    throw new ApiError(
+      0,
+      "network_error",
+      "Cannot reach the server — a free-tier demo may be waking up. Retrying automatically.",
+    );
+  }
 
   if (!response.ok) {
     throw await parseError(response);

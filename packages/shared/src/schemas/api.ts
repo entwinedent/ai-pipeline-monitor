@@ -20,17 +20,17 @@ export const traceListQuerySchema = z.object({
   failedStage: z.optional(stageNameSchema),
   minLatencyMs: z.optional(z.coerce.number().check(z.nonnegative())),
   guardrailFlagged: z.optional(
-    z.pipe(z.enum(["true", "false"]), z.transform((value) => value === "true")),
+    z.pipe(
+      z.enum(["true", "false"]),
+      z.transform((value) => value === "true"),
+    ),
   ),
   guardrailReason: z.optional(guardrailReasonSchema),
   from: z.optional(z.iso.datetime()),
   to: z.optional(z.iso.datetime()),
   sortBy: z.prefault(traceSortBySchema, "time"),
   sortDir: z.prefault(traceSortDirSchema, "desc"),
-  limit: z.prefault(
-    z.coerce.number().check(z.int(), z.minimum(1), z.maximum(200)),
-    50,
-  ),
+  limit: z.prefault(z.coerce.number().check(z.int(), z.minimum(1), z.maximum(200)), 50),
   cursor: z.optional(z.string()),
 });
 
@@ -83,12 +83,8 @@ export const qualityBucketSchema = z.object({
 });
 
 export const qualityHistogramSchema = z.object({
-  groundedness: z
-    .array(z.number().check(z.int(), z.nonnegative()))
-    .check(z.length(10)),
-  relevance: z
-    .array(z.number().check(z.int(), z.nonnegative()))
-    .check(z.length(10)),
+  groundedness: z.array(z.number().check(z.int(), z.nonnegative())).check(z.length(10)),
+  relevance: z.array(z.number().check(z.int(), z.nonnegative())).check(z.length(10)),
 });
 
 export const qualityMetricsResponseSchema = z.object({

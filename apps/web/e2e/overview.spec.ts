@@ -24,9 +24,7 @@ test("outage scenario surfaces the scenario badge and anomaly banner", async ({
       async () => {
         const res = await request.get("/api/anomalies");
         const body = await res.json();
-        return body.anomalies.some(
-          (a: { id: string }) => !beforeIds.has(a.id),
-        );
+        return body.anomalies.some((a: { id: string }) => !beforeIds.has(a.id));
       },
       { timeout: 120_000, intervals: [2_000] },
     )

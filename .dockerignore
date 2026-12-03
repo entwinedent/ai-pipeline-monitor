@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+**/dist
+!apps/web/dist
+test-results
+playwright-report
+.lighthouseci
+coverage
+.git
+.github
+docs
+*.log
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore

@@ -1,9 +1,5 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import {
-  createStreamClient,
-  type TraceStreamClient,
-  type TraceStreamState,
-} from "../lib/stream";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createStreamClient, type TraceStreamState } from "../lib/stream";
 
 export type UseTraceStreamResult = {
   state: TraceStreamState;
@@ -12,11 +8,7 @@ export type UseTraceStreamResult = {
 };
 
 export function useTraceStream(url = "/api/stream"): UseTraceStreamResult {
-  const ref = useRef<TraceStreamClient | null>(null);
-  if (ref.current === null) {
-    ref.current = createStreamClient({ url });
-  }
-  const client = ref.current;
+  const [client] = useState(() => createStreamClient({ url }));
 
   useEffect(() => {
     client.start();

@@ -132,11 +132,7 @@ describe("SSE stream replay", () => {
     busB.publish({ type: "heartbeat", at: new Date().toISOString() });
     busB.publish({ type: "heartbeat", at: new Date().toISOString() });
 
-    const secondFrames = await readUntil(
-      second,
-      (frames) => ids(frames).length >= 2,
-      5_000,
-    );
+    const secondFrames = await readUntil(second, (frames) => ids(frames).length >= 2, 5_000);
 
     const bootB = bootIdOf(secondFrames);
     expect(bootB).toBeTruthy();
@@ -156,16 +152,10 @@ describe("SSE stream replay", () => {
     for (let index = 1; index <= 80; index += 1) {
       bus.publish({ type: "heartbeat", at: new Date().toISOString() });
     }
-    const expectedTail = Array.from(
-      { length: 50 },
-      (_, index) => String(base + 31 + index),
-    );
+    const expectedTail = Array.from({ length: 50 }, (_, index) => String(base + 31 + index));
 
     const fresh = await freshApp.request("/api/stream");
-    const freshFrames = await readUntil(
-      fresh,
-      (frames) => ids(frames).length >= 50,
-    );
+    const freshFrames = await readUntil(fresh, (frames) => ids(frames).length >= 50);
     expect(ids(freshFrames)).toEqual(expectedTail);
 
     const resumed = await freshApp.request("/api/stream", {
@@ -174,14 +164,10 @@ describe("SSE stream replay", () => {
     bus.publish({ type: "heartbeat", at: new Date().toISOString() });
     const resumedFrames = await readUntil(
       resumed,
-      (frames) => ids(frames).includes(String(base + 80)) &&
-        ids(frames).includes(String(base + 81)),
+      (frames) =>
+        ids(frames).includes(String(base + 80)) && ids(frames).includes(String(base + 81)),
     );
-    const resumedIds = [...ids(resumedFrames)].sort(
-      (a, b) => Number(a) - Number(b),
-    );
-    expect(resumedIds).toEqual(
-      Array.from({ length: 71 }, (_, index) => String(base + 11 + index)),
-    );
+    const resumedIds = [...ids(resumedFrames)].sort((a, b) => Number(a) - Number(b));
+    expect(resumedIds).toEqual(Array.from({ length: 71 }, (_, index) => String(base + 11 + index)));
   });
 });

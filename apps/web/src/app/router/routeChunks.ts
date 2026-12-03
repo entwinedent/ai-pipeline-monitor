@@ -3,18 +3,13 @@ import type { ComponentType } from "react";
 type RouteLoader = () => Promise<{ default: ComponentType }>;
 
 export const routeLoaders = {
-  "/": () =>
-    import("../../features/overview").then((m) => ({ default: m.OverviewPage })),
-  "/live": () =>
-    import("../../features/live-feed").then((m) => ({ default: m.LiveFeedPage })),
-  "/traces": () =>
-    import("../../features/traces").then((m) => ({ default: m.TracesPage })),
-  "/quality": () =>
-    import("../../features/quality").then((m) => ({ default: m.QualityPage })),
+  "/": () => import("../../features/overview").then((m) => ({ default: m.OverviewPage })),
+  "/live": () => import("../../features/live-feed").then((m) => ({ default: m.LiveFeedPage })),
+  "/traces": () => import("../../features/traces").then((m) => ({ default: m.TracesPage })),
+  "/quality": () => import("../../features/quality").then((m) => ({ default: m.QualityPage })),
   "/anomalies": () =>
     import("../../features/anomalies").then((m) => ({ default: m.AnomaliesPage })),
-  "/settings": () =>
-    import("../../features/settings").then((m) => ({ default: m.SettingsPage })),
+  "/settings": () => import("../../features/settings").then((m) => ({ default: m.SettingsPage })),
 } satisfies Record<string, RouteLoader>;
 
 const prefetched = new Set<string>();
@@ -44,9 +39,7 @@ export function scheduleIdlePrefetch(): () => void {
   if (ric) {
     const id = ric(() => prefetchAllRoutes());
     return () => {
-      (
-        window as { cancelIdleCallback?: (id: number) => void }
-      ).cancelIdleCallback?.(id);
+      (window as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
     };
   }
   const id = setTimeout(prefetchAllRoutes, 200);

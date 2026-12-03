@@ -2,10 +2,7 @@ import type { Trace } from "@apm/shared";
 import { describe, expect, it } from "vitest";
 import { computeQualityMetrics } from "../../src/metrics/quality";
 
-function makeTrace(
-  partial: Partial<Trace> &
-    Pick<Trace, "id" | "createdAt" | "scores">,
-): Trace {
+function makeTrace(partial: Partial<Trace> & Pick<Trace, "id" | "createdAt" | "scores">): Trace {
   return {
     model: "apm-mid",
     inputTokens: 100,

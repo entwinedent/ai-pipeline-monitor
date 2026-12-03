@@ -1,12 +1,7 @@
 import * as z from "zod/mini";
 import { traceSchema } from "./trace";
 
-export const scenarioNameSchema = z.enum([
-  "latency-spike",
-  "cost-drift",
-  "quality-drop",
-  "outage",
-]);
+export const scenarioNameSchema = z.enum(["latency-spike", "cost-drift", "quality-drop", "outage"]);
 
 export const anomalySchema = z.object({
   id: z.string(),
@@ -33,14 +28,8 @@ export const streamEventSchema = z.discriminatedUnion("type", [
 ]);
 
 export const timeseriesQuerySchema = z.object({
-  windowMinutes: z.prefault(
-    z.coerce.number().check(z.positive(), z.maximum(24 * 60)),
-    60,
-  ),
-  bucketSeconds: z.prefault(
-    z.coerce.number().check(z.int(), z.positive(), z.maximum(3600)),
-    60,
-  ),
+  windowMinutes: z.prefault(z.coerce.number().check(z.positive(), z.maximum(24 * 60)), 60),
+  bucketSeconds: z.prefault(z.coerce.number().check(z.int(), z.positive(), z.maximum(3600)), 60),
 });
 
 export const timeseriesBucketSchema = z.object({

@@ -18,9 +18,7 @@ function renderPage(traceId = "trace_test", state?: unknown) {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter
-        initialEntries={[{ pathname: `/traces/${traceId}`, state }]}
-      >
+      <MemoryRouter initialEntries={[{ pathname: `/traces/${traceId}`, state }]}>
         <Routes>
           <Route path="/traces/:traceId" element={<TraceDetailPage />} />
         </Routes>
@@ -54,27 +52,21 @@ describe("TraceDetailPage", () => {
 
     renderPage("trace_missing");
     expect(await screen.findByText("Trace not found")).toBeInTheDocument();
-    expect(
-      screen.getByText(/No trace exists with id trace_missing/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Back to traces/ })).toHaveAttribute(
-      "href",
-      "/traces",
-    );
+    expect(screen.getByText(/No trace exists with id trace_missing/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to traces/ })).toHaveAttribute("href", "/traces");
   });
 
   it("shows a retryable error state for non-404 failures", async () => {
     server.use(
       http.get("*/api/traces/:id", () =>
-        HttpResponse.json(
-          { error: { code: "internal", message: "boom" } },
-          { status: 500 },
-        ),
+        HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 }),
       ),
     );
 
     renderPage("trace_broken");
-    expect(await screen.findByText("Trace failed to load", {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText("Trace failed to load", {}, { timeout: 8000 }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /try again/i })).toBeInTheDocument();
   });
 });

@@ -14,10 +14,14 @@ export function FilterBar() {
   const [latencyInput, setLatencyInput] = useState(minLatencyParam);
   const debouncedLatency = useDebounce(latencyInput, 300);
   const skipLatencySync = useRef(false);
+  const [lastLatencyParam, setLastLatencyParam] = useState(minLatencyParam);
 
-  useEffect(() => {
+  // Adjust state during render when the URL param changes externally
+  // (e.g. Clear filters, back navigation) instead of syncing in an effect.
+  if (lastLatencyParam !== minLatencyParam) {
+    setLastLatencyParam(minLatencyParam);
     setLatencyInput(minLatencyParam);
-  }, [minLatencyParam]);
+  }
 
   useEffect(() => {
     if (skipLatencySync.current) {

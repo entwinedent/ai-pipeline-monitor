@@ -21,9 +21,7 @@ afterAll(() => {
 describe("request", () => {
   it("returns schema-validated data on success", async () => {
     server.use(
-      http.get("*/api/traces", () =>
-        HttpResponse.json({ items: [], nextCursor: null, total: 0 }),
-      ),
+      http.get("*/api/traces", () => HttpResponse.json({ items: [], nextCursor: null, total: 0 })),
     );
 
     const data = await request("/traces", { schema: traceListResponseSchema });
@@ -32,9 +30,7 @@ describe("request", () => {
   });
 
   it("throws a typed ApiError when the response fails schema validation", async () => {
-    server.use(
-      http.get("*/api/traces", () => HttpResponse.json({ items: "not-an-array" })),
-    );
+    server.use(http.get("*/api/traces", () => HttpResponse.json({ items: "not-an-array" })));
 
     await expect(request("/traces", { schema: traceListResponseSchema })).rejects.toMatchObject({
       name: "ApiError",

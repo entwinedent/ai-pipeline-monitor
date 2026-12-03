@@ -144,11 +144,7 @@ export function TracesTable({
         <div role="row" className="vtable__head">
           {COLUMNS.map((column) => {
             const active = column.key === sortBy;
-            const ariaSort = active
-              ? sortDir === "asc"
-                ? "ascending"
-                : "descending"
-              : "none";
+            const ariaSort = active ? (sortDir === "asc" ? "ascending" : "descending") : "none";
             return (
               <div
                 key={column.key}
@@ -156,11 +152,7 @@ export function TracesTable({
                 aria-sort={ariaSort}
                 className="vtable__cell vtable__cell--head"
               >
-                <button
-                  type="button"
-                  className="sort-button"
-                  onClick={() => onSort(column.key)}
-                >
+                <button type="button" className="sort-button" onClick={() => onSort(column.key)}>
                   {column.label}
                   <span aria-hidden="true" className="sort-indicator">
                     {active ? (sortDir === "asc" ? "↑" : "↓") : "⇅"}
