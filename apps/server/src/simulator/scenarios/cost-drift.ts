@@ -7,9 +7,9 @@ export const costDriftScenario: ScenarioDefinition = {
   conditionsAt: (elapsedMs, durationMs) => {
     const envelope = scenarioEnvelope(elapsedMs, durationMs);
     return {
-      outputTokenMultiplier: 1 + 0.6 * envelope,
+      outputTokenMultiplier: 1 + 1.0 * envelope,
       modelWeightMultipliers: {
-        "apm-large": 1 + 3 * envelope,
+        "apm-large": 1 + 5 * envelope,
       },
     };
   },

@@ -48,8 +48,8 @@ describe("ScenarioManager", () => {
     const conditions = manager.conditionsAt();
 
     expect(conditions.stageLatencyMultipliers?.generate).toBeCloseTo(3);
-    expect(conditions.outputTokenMultiplier).toBeCloseTo(1.6);
-    expect(conditions.modelWeightMultipliers?.["apm-large"]).toBeCloseTo(4);
+    expect(conditions.outputTokenMultiplier).toBeCloseTo(2);
+    expect(conditions.modelWeightMultipliers?.["apm-large"]).toBeCloseTo(6);
     expect(conditions.qualityPenalty).toBeCloseTo(0.3);
     expect(conditions.guardrailFlagBoost).toBeCloseTo(0.25);
     expect(conditions.thumbsDownBoost).toBeCloseTo(0.3);

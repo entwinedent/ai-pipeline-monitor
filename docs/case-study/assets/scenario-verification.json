@@ -1,168 +1,141 @@
 {
   "api": "http://localhost:8787",
   "durationMs": 120000,
-  "resolveWaitMs": 60000,
+  "settleMs": 120000,
+  "cooldownMs": 10000,
+  "passed": true,
   "results": [
     {
       "scenario": "latency-spike",
+      "pass": true,
+      "settled": true,
+      "expected": [
+        "latency"
+      ],
+      "allowedSecondary": [
+        "errorRate"
+      ],
+      "missing": [],
+      "unexpected": [],
       "anomalies": [
         {
           "metric": "latency",
-          "severity": "warning",
-          "openDelaySec": 11,
-          "resolved": true,
-          "resolveDelaySec": 20,
-          "resolvedAfterScenarioEnd": false,
-          "baseline": 702.4109877492048,
-          "observed": 3669.5499999999993,
-          "message": "latency z=7.04"
-        },
-        {
-          "metric": "latency",
           "severity": "critical",
-          "openDelaySec": 31,
-          "resolved": false,
-          "resolveDelaySec": null,
-          "resolvedAfterScenarioEnd": null,
-          "baseline": 702.4109877492048,
-          "observed": 3669.5499999999993,
-          "message": "latency z=11.66"
-        },
-        {
-          "metric": "errorRate",
-          "severity": "critical",
-          "openDelaySec": 36,
+          "openDelaySec": 25,
           "resolved": true,
-          "resolveDelaySec": 40,
-          "resolvedAfterScenarioEnd": false,
-          "baseline": 7.620345825649182e-64,
-          "observed": 0,
-          "message": "errorRate z=1000.00"
-        },
-        {
-          "metric": "errorRate",
-          "severity": "critical",
-          "openDelaySec": 127,
-          "resolved": true,
-          "resolveDelaySec": 44,
+          "resolveDelaySec": 100,
           "resolvedAfterScenarioEnd": true,
-          "baseline": 5.8964783370450354e-64,
-          "observed": 0,
-          "message": "errorRate z=1000.00"
+          "baseline": 736.8504376071377,
+          "observed": 1427.5,
+          "message": "latency z=9.62"
         }
       ]
     },
     {
       "scenario": "quality-drop",
+      "pass": true,
+      "settled": true,
+      "expected": [
+        "quality"
+      ],
+      "allowedSecondary": [],
+      "missing": [],
+      "unexpected": [],
       "anomalies": [
         {
           "metric": "quality",
-          "severity": "warning",
-          "openDelaySec": 16,
-          "resolved": true,
-          "resolveDelaySec": 9,
-          "resolvedAfterScenarioEnd": false,
-          "baseline": 0.7722519506409661,
-          "observed": 0.4864849637669821,
-          "message": "quality z=7.97"
-        },
-        {
-          "metric": "errorRate",
           "severity": "critical",
-          "openDelaySec": 25,
+          "openDelaySec": 28,
           "resolved": true,
-          "resolveDelaySec": 85,
-          "resolvedAfterScenarioEnd": false,
-          "baseline": 5.055493114223988e-64,
-          "observed": 0,
-          "message": "errorRate z=1000.00"
-        },
-        {
-          "metric": "quality",
-          "severity": "critical",
-          "openDelaySec": 25,
-          "resolved": true,
-          "resolveDelaySec": 106,
+          "resolveDelaySec": 95,
           "resolvedAfterScenarioEnd": true,
-          "baseline": 0.7722519506409661,
-          "observed": 0.7648947066457198,
-          "message": "quality z=13.57"
+          "baseline": 0.7559819258337288,
+          "observed": 0.7629189869424061,
+          "message": "quality z=8.39"
         }
       ]
     },
     {
       "scenario": "outage",
+      "pass": true,
+      "settled": true,
+      "expected": [
+        "errorRate"
+      ],
+      "allowedSecondary": [
+        "latency",
+        "quality"
+      ],
+      "missing": [],
+      "unexpected": [],
       "anomalies": [
         {
           "metric": "errorRate",
-          "severity": "critical",
-          "openDelaySec": 8,
+          "severity": "warning",
+          "openDelaySec": 13,
           "resolved": true,
-          "resolveDelaySec": 125,
+          "resolveDelaySec": 5,
+          "resolvedAfterScenarioEnd": false,
+          "baseline": 0.030460972539706793,
+          "observed": 1,
+          "message": "errorRate z=18.20"
+        },
+        {
+          "metric": "errorRate",
+          "severity": "critical",
+          "openDelaySec": 19,
+          "resolved": true,
+          "resolveDelaySec": 115,
           "resolvedAfterScenarioEnd": true,
-          "baseline": 4.3344534088077915e-64,
+          "baseline": 0.030460972539706793,
           "observed": 0,
-          "message": "errorRate z=1000.00"
+          "message": "errorRate z=20.34"
         },
         {
           "metric": "quality",
-          "severity": "critical",
-          "openDelaySec": 23,
+          "severity": "warning",
+          "openDelaySec": 33,
           "resolved": true,
-          "resolveDelaySec": 110,
+          "resolveDelaySec": 90,
           "resolvedAfterScenarioEnd": true,
-          "baseline": 0.7700301119312369,
-          "observed": 0.7740534838670332,
-          "message": "quality z=8.16"
+          "baseline": 0.7491170362460277,
+          "observed": 0.7763092315137636,
+          "message": "quality z=4.45"
         }
       ]
     },
     {
       "scenario": "cost-drift",
+      "pass": true,
+      "settled": true,
+      "expected": [
+        "cost"
+      ],
+      "allowedSecondary": [],
+      "missing": [],
+      "unexpected": [],
       "anomalies": [
-        {
-          "metric": "errorRate",
-          "severity": "critical",
-          "openDelaySec": 14,
-          "resolved": true,
-          "resolveDelaySec": 70,
-          "resolvedAfterScenarioEnd": false,
-          "baseline": 4.117730738367402e-64,
-          "observed": 0,
-          "message": "errorRate z=1000.00"
-        },
         {
           "metric": "cost",
           "severity": "warning",
-          "openDelaySec": 59,
+          "openDelaySec": 24,
           "resolved": true,
           "resolveDelaySec": 5,
           "resolvedAfterScenarioEnd": false,
-          "baseline": 0.00252401667726619,
-          "observed": 0.007883727272727271,
-          "message": "cost z=5.09"
+          "baseline": 0.002305504662414734,
+          "observed": 0.01018129411764706,
+          "message": "cost z=7.56"
         },
         {
           "metric": "cost",
           "severity": "critical",
-          "openDelaySec": 63,
+          "openDelaySec": 29,
           "resolved": true,
-          "resolveDelaySec": 65,
+          "resolveDelaySec": 95,
           "resolvedAfterScenarioEnd": true,
-          "baseline": 0.00252401667726619,
-          "observed": 0.0020339999999999994,
-          "message": "cost z=5.49"
-        },
-        {
-          "metric": "errorRate",
-          "severity": "critical",
-          "openDelaySec": 129,
-          "resolved": false,
-          "resolveDelaySec": null,
-          "resolvedAfterScenarioEnd": null,
-          "baseline": 3.1862215511064956e-64,
-          "observed": 0.06666666666666667,
-          "message": "errorRate z=1000.00"
+          "baseline": 0.002305504662414734,
+          "observed": 0.0027018,
+          "message": "cost z=8.37"
         }
       ]
     }

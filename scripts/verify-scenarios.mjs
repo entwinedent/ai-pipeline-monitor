@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 // Live scenario verification: boots the mock server, runs each scenario for a
-// fixed window, and records which anomalies open, how fast, and whether they
-// resolve afterwards. Usage:
+// fixed window, waits for every anomaly to resolve plus a cool-down, then
+// scores the run against expected metrics. Exits nonzero on a missing expected
+// anomaly, an unexpected anomaly metric, or anomalies that never settle.
+// Usage:
 //   node scripts/verify-scenarios.mjs [--scenario=outage] [--duration-ms=120000]
-//     [--resolve-wait-ms=60000] [--api=http://localhost:8787] [--no-server]
+//     [--settle-ms=120000] [--cooldown-ms=10000] [--api=http://localhost:8787]
+//     [--no-server] [--out=path.json]
 
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -17,10 +20,20 @@ const args = Object.fromEntries(
 
 const API = args.api ?? "http://localhost:8787";
 const DURATION_MS = Number(args["duration-ms"] ?? 120_000);
-const RESOLVE_WAIT_MS = Number(args["resolve-wait-ms"] ?? 60_000);
+const SETTLE_MS = Number(args["settle-ms"] ?? 120_000);
+const COOLDOWN_MS = Number(args["cooldown-ms"] ?? 10_000);
 const POLL_MS = 2_000;
 const SCENARIOS = ["latency-spike", "quality-drop", "outage", "cost-drift"];
 const only = args.scenario ? [args.scenario] : SCENARIOS;
+
+// Expected primary metrics per scenario, plus secondary effects that are
+// legitimate but not required (e.g. an outage can also move latency).
+const EXPECTED = {
+  "latency-spike": { expected: ["latency"], allowed: ["errorRate"] },
+  "quality-drop": { expected: ["quality"], allowed: [] },
+  outage: { expected: ["errorRate"], allowed: ["latency", "quality"] },
+  "cost-drift": { expected: ["cost"], allowed: [] },
+};
 
 function log(...parts) {
   console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...parts);
@@ -70,6 +83,8 @@ function stopServer(child) {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function pollAnomalies(seen) {
   const { anomalies } = await api("/api/anomalies");
   for (const anomaly of anomalies) {
@@ -78,11 +93,24 @@ async function pollAnomalies(seen) {
   return anomalies;
 }
 
+function collectWindow(windowAnomalies, anomalies, startedAt, now) {
+  for (const anomaly of anomalies) {
+    const openedMs = Date.parse(anomaly.openedAt);
+    if (openedMs >= startedAt - 1_000 && openedMs <= now) {
+      const key = anomaly.id;
+      const existing = windowAnomalies.get(key) ?? { anomaly, openedAt: openedMs };
+      existing.latest = anomaly;
+      windowAnomalies.set(key, existing);
+    }
+  }
+}
+
 async function runScenario(name, seen) {
   const startedAt = Date.now();
   const scenarioEnd = startedAt + DURATION_MS;
-  const resolveDeadline = scenarioEnd + RESOLVE_WAIT_MS;
+  const settleDeadline = scenarioEnd + SETTLE_MS;
   const windowAnomalies = new Map();
+  const expectation = EXPECTED[name] ?? { expected: [], allowed: [] };
 
   await api(`/api/scenarios/${name}/start`, {
     method: "POST",
@@ -90,20 +118,12 @@ async function runScenario(name, seen) {
   });
   log(`started ${name} for ${DURATION_MS / 1000}s`);
 
+  let settled = false;
   let lastStatusLog = 0;
-  while (Date.now() < resolveDeadline) {
+  while (Date.now() < settleDeadline) {
     const anomalies = await pollAnomalies(seen);
     const now = Date.now();
-
-    for (const anomaly of anomalies) {
-      const openedMs = Date.parse(anomaly.openedAt);
-      if (openedMs >= startedAt - 1_000 && openedMs <= now) {
-        const key = anomaly.id;
-        const existing = windowAnomalies.get(key) ?? { anomaly, openedAt: openedMs };
-        existing.latest = anomaly;
-        windowAnomalies.set(key, existing);
-      }
-    }
+    collectWindow(windowAnomalies, anomalies, startedAt, now);
 
     if (now - lastStatusLog > 15_000) {
       const open = anomalies.filter((a) => a.status === "open");
@@ -115,15 +135,26 @@ async function runScenario(name, seen) {
     }
 
     if (now >= scenarioEnd) {
-      const stillOpen = [...windowAnomalies.values()].some(
-        (entry) => entry.latest?.status === "open",
-      );
-      if (!stillOpen) break;
+      const openCount = anomalies.filter((a) => a.status === "open").length;
+      if (openCount === 0) {
+        settled = true;
+        log(`${name}: all anomalies resolved ${Math.round((now - scenarioEnd) / 1000)}s after scenario end`);
+        break;
+      }
     }
-    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    await sleep(POLL_MS);
+  }
+
+  if (!settled) {
+    log(`${name}: WARNING anomalies still open after ${SETTLE_MS / 1000}s settle window`);
   }
 
   await api(`/api/scenarios/${name}/stop`, { method: "POST" }).catch(() => {});
+
+  // Cool-down so a straggler alert is still attributed to this scenario and the
+  // next scenario starts from a clean detector state.
+  await sleep(COOLDOWN_MS);
+  collectWindow(windowAnomalies, await pollAnomalies(seen), startedAt, Date.now());
 
   const rows = [...windowAnomalies.values()].map(({ anomaly, openedAt, latest }) => {
     const resolved = latest?.status === "resolved";
@@ -143,7 +174,23 @@ async function runScenario(name, seen) {
   });
 
   rows.sort((a, b) => a.openDelaySec - b.openDelaySec);
-  return { scenario: name, anomalies: rows };
+
+  const observedMetrics = new Set(rows.map((row) => row.metric));
+  const allowed = new Set([...expectation.expected, ...expectation.allowed]);
+  const missing = expectation.expected.filter((metric) => !observedMetrics.has(metric));
+  const unexpected = [...observedMetrics].filter((metric) => !allowed.has(metric));
+  const pass = settled && missing.length === 0 && unexpected.length === 0;
+
+  return {
+    scenario: name,
+    pass,
+    settled,
+    expected: expectation.expected,
+    allowedSecondary: expectation.allowed,
+    missing,
+    unexpected,
+    anomalies: rows,
+  };
 }
 
 function printTable(results) {
@@ -162,6 +209,16 @@ function printTable(results) {
           `${anomaly.resolvedAfterScenarioEnd === null ? "-" : anomaly.resolvedAfterScenarioEnd ? "yes" : "no"} |`,
       );
     }
+  }
+
+  console.log("\n## Verdicts");
+  for (const result of results) {
+    const problems = [];
+    if (!result.settled) problems.push("anomalies did not settle");
+    if (result.missing.length > 0) problems.push(`missing expected: ${result.missing.join(", ")}`);
+    if (result.unexpected.length > 0) problems.push(`unexpected: ${result.unexpected.join(", ")}`);
+    const detail = problems.length > 0 ? problems.join("; ") : "ok";
+    console.log(`${result.pass ? "PASS" : "FAIL"} ${result.scenario} — ${detail}`);
   }
 }
 
@@ -183,11 +240,22 @@ try {
   }
 
   printTable(results);
-  const out = { api: API, durationMs: DURATION_MS, resolveWaitMs: RESOLVE_WAIT_MS, results };
+  const failed = results.filter((result) => !result.pass);
+  const out = {
+    api: API,
+    durationMs: DURATION_MS,
+    settleMs: SETTLE_MS,
+    cooldownMs: COOLDOWN_MS,
+    passed: failed.length === 0,
+    results,
+  };
   console.log(`\n${JSON.stringify(out, null, 2)}`);
   if (args.out) {
     writeFileSync(args.out, `${JSON.stringify(out, null, 2)}\n`);
     log(`wrote results to ${args.out}`);
+  }
+  if (failed.length > 0) {
+    process.exitCode = 1;
   }
 } finally {
   if (server) stopServer(server);

@@ -28,7 +28,6 @@ const DIRECTION: Record<MetricKey, 1 | -1> = {
 };
 const WARN_Z = 3;
 const CRIT_Z = 5;
-const RESOLVE_Z = 1.5;
 const CONSECUTIVE = 3;
 const MIN_BASELINE_SAMPLES = 40;
 const MIN_BUCKET_TRACES = 8;
@@ -54,7 +53,7 @@ type MetricState = {
   samples: number;
   highCount: number;
   criticalCount: number;
-  belowCount: number;
+  calmCount: number;
   anomaly: Anomaly | null;
 };
 
@@ -73,7 +72,6 @@ export class AnomalyDetector {
   private readonly bucketMs: number;
   private readonly warnZ: number;
   private readonly critZ: number;
-  private readonly resolveZ: number;
   private readonly consecutive: number;
   private readonly states = new Map<MetricKey, MetricState>();
   private readonly records: Anomaly[] = [];
@@ -87,7 +85,6 @@ export class AnomalyDetector {
     bucketMs?: number;
     warnZ?: number;
     critZ?: number;
-    resolveZ?: number;
     consecutive?: number;
   }) {
     this.clock = options.clock;
@@ -95,7 +92,6 @@ export class AnomalyDetector {
     this.bucketMs = options.bucketMs ?? 5_000;
     this.warnZ = options.warnZ ?? WARN_Z;
     this.critZ = options.critZ ?? CRIT_Z;
-    this.resolveZ = options.resolveZ ?? RESOLVE_Z;
     this.consecutive = options.consecutive ?? CONSECUTIVE;
   }
 
@@ -146,7 +142,7 @@ export class AnomalyDetector {
 
   ingestBucket(bucket: DetectorBucket, nowMs = this.clock.now()): void {
     const count = bucket.count ?? DEFAULT_BUCKET_COUNT;
-    if (count < MIN_BUCKET_TRACES) {
+    if (count < MIN_BUCKET_TRACES && !this.suppressAnomalies) {
       return;
     }
     for (const metric of METRICS) {
@@ -172,7 +168,7 @@ export class AnomalyDetector {
   private stateFor(metric: MetricKey): MetricState {
     let state = this.states.get(metric);
     if (!state) {
-      state = { mean: null, m2: 0, samples: 0, highCount: 0, criticalCount: 0, belowCount: 0, anomaly: null };
+      state = { mean: null, m2: 0, samples: 0, highCount: 0, criticalCount: 0, calmCount: 0, anomaly: null };
       this.states.set(metric, state);
     }
     return state;
@@ -226,20 +222,16 @@ export class AnomalyDetector {
 
     if (z > this.warnZ && material) {
       state.highCount += 1;
-      state.belowCount = 0;
+      state.calmCount = 0;
       state.criticalCount = z > this.critZ ? state.criticalCount + 1 : 0;
-    } else if (z < this.resolveZ) {
-      state.belowCount += 1;
-      state.highCount = 0;
-      state.criticalCount = 0;
     } else {
       state.highCount = 0;
       state.criticalCount = 0;
-      state.belowCount = 0;
+      state.calmCount += 1;
     }
 
     if (open && state.anomaly) {
-      if (state.belowCount >= this.consecutive) {
+      if (state.calmCount >= this.consecutive) {
         this.resolve(state.anomaly, metric, value, nowMs);
         state.anomaly = null;
       } else if (
